@@ -41,6 +41,7 @@ function routeOf(c: HonoContext): string | undefined {
  *
  * Register an SDK (e.g. `@opentelemetry/sdk-node`) at startup to export spans;
  * without one, this costs next to nothing.
+ * @experimental May change in a minor release; see API.md.
  */
 export function otel(options: OtelOptions = {}): MiddlewareHandler {
     const tracer = options.tracer ?? trace.getTracer("@restyjs/v3");

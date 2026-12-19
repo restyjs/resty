@@ -26,6 +26,6 @@ export { toJSONSchema, type JSONSchema, type JSONSchemaConverter } from "./json-
 export type { StandardSchemaV1 } from "./standard-schema";
 export { RequestValue, currentContext, requestId } from "./request-scope";
 export { bearer, apiKey, type Guard, type BearerOptions, type ApiKeyOptions, type Verify, type HasContext } from "./auth";
-export { rateLimit, MemoryStore, type RateLimitOptions, type RateLimitStore } from "./rate-limit";
+export { rateLimit, clientIp, MemoryStore, type RateLimitOptions, type RateLimitStore } from "./rate-limit";
 export { documented, type MiddlewareDocs, type SecurityScheme } from "./documented";
 export { sse, SseEvent, sseResponse, type SseOptions } from "./streaming";

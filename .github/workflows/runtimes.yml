@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runtime: ["node 20", "node 24", "bun", "deno"]
+        runtime: ["node 22", "node 24", "bun", "deno"]
     steps:
       - uses: actions/checkout@v4
 
@@ -30,7 +30,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.runtime == 'node 20' && '20' || '24' }}
+          node-version: ${{ matrix.runtime == 'node 22' && '22' || '24' }}
           cache: "pnpm"
 
       - uses: oven-sh/setup-bun@v2

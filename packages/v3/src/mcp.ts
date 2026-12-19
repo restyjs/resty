@@ -48,6 +48,10 @@ function originAllowed(origin: string, requestUrl: string, allowed: string[] | u
     return origin === url.origin && LOOPBACK.has(url.hostname);
 }
 
+/**
+ * Options for the MCP endpoint (`resty({ mcp })`).
+ * @experimental The MCP spec still changes between versions; this may change in a minor release. See API.md.
+ */
 export interface McpOptions {
     /** Endpoint path. Default `/mcp`. */
     path?: string;

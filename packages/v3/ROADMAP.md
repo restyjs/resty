@@ -36,8 +36,8 @@ Goal: nothing in v3 should be a prototype shortcut. Each item is its own PR.
 - [x] Dependency alerts fixed or documented in SECURITY.md ([#488](https://github.com/restyjs/resty/pull/488))
 - [x] Security review of the v3 code ([#490](https://github.com/restyjs/resty/pull/490)): rate-limit IP spoofing, MCP DNS rebinding, WebSocket origin check, client dot segments
 - [x] Error format: RFC 9457 problem details as an option, one shape across validation, guards, limits and streams ([#489](https://github.com/restyjs/resty/pull/489))
-- [ ] Public API audit: what is exported, what is stable, a versioning policy
-- [x] Runtime tests in CI: one smoke test on Node 20, Node 24, Bun and Deno
+- [x] Public API audit: [API.md](./API.md) with stable and experimental exports, a versioning policy, an export snapshot test, Node 22+
+- [x] Runtime smoke test on Node, Bun and Deno ([#491](https://github.com/restyjs/resty/pull/491))
 - [ ] A real-world example: database, auth, deploy
 
 ## Next

@@ -58,7 +58,10 @@ function pathParams(path: string): string[] {
     return [...path.matchAll(/:([A-Za-z0-9_]+)/g)].map((m) => m[1]!);
 }
 
-/** Builds an OpenAPI 3.1 document from resty's resolved routes. */
+/**
+ * Builds an OpenAPI 3.1 document from resty's resolved routes.
+ * @experimental May change in a minor release; see API.md.
+ */
 export function buildOpenAPI(routes: ResolvedRoute[], options: OpenAPIOptions): Record<string, unknown> {
     const convert = (schema: StandardSchemaV1 | undefined, io: "input" | "output" = "input"): JSONSchema | undefined =>
         schema ? toJSONSchema(schema, io, options.toJSONSchema) : undefined;

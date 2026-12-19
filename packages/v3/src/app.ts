@@ -83,6 +83,10 @@ function sendError(
     return response;
 }
 
+/**
+ * A route as resty registered it: `app.routes`, and the input to `buildOpenAPI()`.
+ * @experimental May change in a minor release; see API.md.
+ */
 export interface ResolvedRoute {
     method: HttpMethod;
     path: string;
