@@ -1,0 +1,117 @@
+---
+import Chev from './Chev.astro';
+import Mark from './Mark.astro';
+import { BASE, REPO, latestRelease, url } from '../lib/site';
+
+const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '').slice(BASE.length) || '/';
+const release = latestRelease();
+const under = (p: string) => path === p || path.startsWith(p + '/');
+const nav = [
+  { href: url('/docs'), label: 'Docs', current: under('/docs') && !under('/docs/api') && !under('/docs/examples') },
+  { href: url('/docs/api'), label: 'API', current: under('/docs/api') },
+  { href: url('/docs/examples'), label: 'Examples', current: under('/docs/examples') },
+  { href: url('/changelog'), label: 'Changelog', current: path === '/changelog' },
+];
+---
+
+<header class="site-header">
+  <div class="frame bar">
+    <a class="logo" href={url('/')} aria-label="Resty.js, home"><Mark /><span>Resty.js</span></a>
+    <a class="stamp ver" href={url(`/changelog#${release.anchor}`)}><span class="sr-only">Latest version, </span>v{release.version}</a>
+    <nav aria-label="Primary" class="nav">
+      {nav.map((n) => <a href={n.href} aria-current={n.current ? 'page' : undefined} rel={n.href.startsWith('http') ? 'noopener' : undefined}>{n.label}</a>)}
+    </nav>
+    <a class="btn btn-sm cta" href={REPO} rel="noopener">GitHub <Chev /></a>
+    <button type="button" class="h-search js-only" data-search-open aria-label="Search the docs">
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="m11 11 3.5 3.5" stroke="currentColor" stroke-width="1.5" /></svg>
+    </button>
+    <details class="menu">
+      <summary aria-label="Menu"><span class="bars" aria-hidden="true"></span><span class="menu-word">Menu</span></summary>
+      <nav aria-label="Primary" class="menu-panel">
+        {nav.map((n) => <a href={n.href} aria-current={n.current ? 'page' : undefined} rel={n.href.startsWith('http') ? 'noopener' : undefined}>{n.label} <Chev /></a>)}
+        <a class="menu-gh" href={REPO} rel="noopener">GitHub <Chev /></a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 30;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .bar {
+    position: relative;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem;
+    min-height: 3.5rem; padding-inline: var(--gutter);
+  }
+  .logo {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    margin-inline-end: 0.625rem; padding: 0.5rem 0;
+    font-size: var(--text-quote); font-weight: 500; letter-spacing: -0.03em; text-decoration: none;
+  }
+  .ver { margin-inline-end: 1rem; }
+  .nav { display: none; gap: 0.25rem; margin-inline-end: auto; }
+  .nav a, .menu-panel a {
+    display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.625rem;
+    font-size: var(--text-sm); color: var(--muted); text-decoration: none;
+    transition: color 0.15s ease-out;
+  }
+  .nav a:hover, .nav a[aria-current='page'] { color: var(--ink); }
+  .nav a[aria-current='page'] { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 0.4em; }
+  .cta { margin-inline-start: auto; }
+  .cta ~ .menu { margin-inline-start: 0; }
+  /* Search sits in the header on small screens; on wide ones it is at the top of the docs sidebar. */
+  .h-search {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 2.75rem; min-height: 2.75rem; padding: 0; margin-inline-start: 0.25rem;
+    color: var(--ink); background: none; border: 0; border-radius: 0; cursor: pointer;
+  }
+  .h-search svg { width: 1.0625rem; height: 1.0625rem; }
+  @media (min-width: 64rem) { .h-search { display: none; } }
+
+  /* Narrow screens: the links fold into a menu beside the action. */
+  .menu { position: static; }
+  .menu summary {
+    position: relative; list-style: none; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-width: 2.75rem; min-height: 2.75rem; margin-inline-start: 0.25rem;
+  }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .bars, .bars::before, .bars::after { display: block; width: 1.125rem; height: 1.5px; background: var(--ink); transition: transform 0.2s var(--ease-out), opacity 0.15s; }
+  .bars { position: relative; background: transparent; }
+  .bars::before, .bars::after { content: ''; position: absolute; inset-inline-start: 0; }
+  .bars::before { top: -3px; }
+  .bars::after { top: 3px; }
+  .menu[open] .bars::before { transform: translateY(3px) rotate(45deg); }
+  .menu[open] .bars::after { transform: translateY(-3px) rotate(-45deg); }
+  .menu-panel {
+    position: absolute; inset-inline: 0; top: 100%;
+    display: grid; padding: 0.5rem var(--gutter) 1rem;
+    background: var(--bg); border: 1px solid var(--line); border-top: 0;
+    animation: fade-in 0.15s ease-out;
+  }
+  .menu-panel a { justify-content: space-between; padding: 0; font-size: var(--text-md); color: var(--ink); border-bottom: 1px solid var(--line); }
+  .menu-panel a[aria-current='page'] { font-weight: 500; }
+
+  /* Small screens keep one line: wordmark, version and menu; GitHub moves into the menu. */
+  .menu-gh { display: none !important; }
+  @media (max-width: 29.99rem) {
+    .cta { display: none; }
+    .cta ~ .h-search { margin-inline-start: auto; }
+    :global(html:not(.js)) .cta ~ .menu { margin-inline-start: auto; }
+    .menu-gh { display: inline-flex !important; }
+  }
+  @media (max-width: 21.99rem) { .ver { display: none; } }
+  @media (min-width: 48rem) {
+    .nav { display: flex; }
+    .menu { display: none; }
+  }
+  /* Just above the breakpoint, the links, the version and the search button fit on one line only if the links sit closer. */
+  @media (min-width: 48rem) and (max-width: 51.99rem) {
+    .nav a { padding-inline: 0.4375rem; }
+    .ver { margin-inline-end: 0.5rem; }
+  }
+</style>

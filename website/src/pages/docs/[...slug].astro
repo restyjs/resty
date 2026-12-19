@@ -1,0 +1,11 @@
+---
+import DocsPage from '../../components/DocsPage.astro';
+import { ORDER, routeParam } from '../../lib/docs';
+
+export function getStaticPaths() {
+  return ORDER.filter((o) => o.slug !== 'readme').map((o) => ({ params: { slug: routeParam(o.slug) }, props: { page: o.slug } }));
+}
+const { page } = Astro.props;
+---
+
+<DocsPage slug={page} />

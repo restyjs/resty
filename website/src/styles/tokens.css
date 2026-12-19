@@ -1,0 +1,26 @@
+/* One sheet, light. The palette of nomuq.com (as on cmod's site), with vermilion as Resty's own accent.
+   Every text pair below passes 4.5:1 on --bg and on --raise; focus passes 3:1. */
+:root {
+  /* Ground and ink */
+  --bg: #faf9f6;          /* the page, inside and outside the frame */
+  --raise: #f2f1ec;       /* row hover, code, quiet fills */
+  --ink: #1a1916;
+  --ink-2: #3d3c37;       /* long-form body in the docs */
+  --muted: #6b6a62;       /* the grey continuation of a heading, metadata */
+  --line: #e3e1d9;        /* hairlines: frame, rows, cells */
+  --line-strong: #c9c6bb; /* form fields, dashed construction lines */
+
+  /* Plates: the four colours drawings are printed on. Vermilion is Resty's own. */
+  --vermilion: #c4390a;
+  --cobalt: #2346e0;
+  --carbon: #171714;
+  --moss: #56652f;
+  --on-plate: #ffffff;
+
+  /* The accent is vermilion: the wordmark's block and the lit face of a drawing.
+     Focus is ink so it never reads as the brand mark. */
+  --accent: var(--vermilion);
+  --focus: var(--ink);
+
+  color-scheme: light;
+}

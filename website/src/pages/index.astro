@@ -1,0 +1,455 @@
+---
+import { Code } from 'astro:components';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Drawing from '../components/Drawing.astro';
+import Plate from '../components/Plate.astro';
+import Chev from '../components/Chev.astro';
+import { codeTheme } from '../lib/code-theme.mjs';
+import { INSTALL, REPO, latestRelease, url } from '../lib/site';
+import { inline } from '../lib/inline';
+import type { Figure } from '../lib/tokens';
+
+const theme = codeTheme();
+const release = latestRelease();
+// The entry's first sentence is the head; the next two follow in grey.
+const sentences = release.summary.split(/(?<=\.)\s+(?=[A-Z`])/);
+const [lead, ...rest] = sentences;
+const more = [...rest.slice(0, 1), ...release.items.slice(0, 2)].join(' ');
+
+// From docs/why.md.
+const features: { title: string; body: string; href: string; link: string; figure: Figure }[] = [
+  {
+    title: 'Standard decorators',
+    body: 'Nest-style controllers and services on TC39 decorators. No `experimentalDecorators`, no `reflect-metadata`; `inject()` in a field initializer.',
+    href: '/docs/controllers',
+    link: 'Controllers and routes',
+    figure: { scene: 'modules', plate: 'cobalt' },
+  },
+  {
+    title: 'Runs everywhere',
+    body: 'A fetch handler on Hono 5. One app runs on Node 22+, Bun, Deno and Cloudflare Workers, smoke-tested on each in CI.',
+    href: '/docs/runtimes',
+    link: 'Runtimes and deployment',
+    figure: { scene: 'devices', plate: 'carbon' },
+  },
+  {
+    title: 'Batteries that fit',
+    body: 'Guards, `jwt()`, rate limits, caching, server-sent events, typed WebSockets, a testing kit and OpenTelemetry, all in `@restyjs/core`.',
+    href: '/docs/auth',
+    link: 'Auth and rate limits',
+    figure: { scene: 'layers', plate: 'moss' },
+  },
+  {
+    title: 'Safe by default',
+    body: '1 MiB body limit, RFC 9457 problem details, no internals in 500s, DNS-rebinding and cross-site WebSocket protection.',
+    href: '/docs/security',
+    link: 'Limits and security',
+    figure: { scene: 'vault', plate: 'vermilion' },
+  },
+];
+// Plates step down like a row of drawings pinned at different heights.
+const tileRatios = ['1 / 0.94', '1 / 1.14', '1 / 0.72', '1 / 1.02'];
+
+// The controller from docs/getting-started.md, cut down.
+const controller = `import { Controller, Get, Post, inject, resty, type Ctx } from "@restyjs/core";
+import { z } from "zod";
+
+const Todo = z.object({ id: z.number(), title: z.string(), done: z.boolean() });
+
+const routes = {
+  get: { params: z.object({ id: z.coerce.number() }), response: Todo, mcp: true },
+  create: { body: z.object({ title: z.string().min(1) }), response: Todo, status: 201 },
+};
+
+@Controller("/todos")
+class TodoController {
+  private store = inject(TodoStore);
+
+  @Get("/:id", routes.get)
+  get({ params }: Ctx<typeof routes.get>) {
+    return this.store.get(params.id); // params.id is a number
+  }
+
+  @Post("", routes.create)
+  create({ body }: Ctx<typeof routes.create>) {
+    return this.store.add(body.title);
+  }
+}
+
+export const app = resty({
+  controllers: { todos: TodoController },
+  openapi: { info: { title: "Todos", version: "1.0.0" } },
+});`;
+
+// docs/why.md, "One schema, five jobs".
+const jobs = [
+  ['Validates', 'the request before your handler runs, and answers 400 with a list of what failed.'],
+  ['Types the handler', 'so `params.id` is a `number` after `z.coerce.number()`.'],
+  ['Documents the API', 'as OpenAPI 3.1, with an interactive reference page at `/docs`.'],
+  ['Types a client', 'with `createClient<typeof app>()`, with no code generation for types.'],
+  ['Describes tools', 'for AI agents over MCP, for the routes you mark with `mcp`.'],
+];
+
+// From docs/getting-started.md.
+const steps = [
+  {
+    title: 'Create a project',
+    body: 'The starter is a small notes API with a `bearer()` guard, OpenAPI docs, MCP tools and tests. Node 22 or later.',
+    code: INSTALL,
+  },
+  {
+    title: 'Run it',
+    body: 'The dev server reloads on save. The API reference is at `/docs`.',
+    code: 'cd my-api\nnpm install\nnpm run dev',
+  },
+  {
+    title: 'Test it',
+    body: '`testApp()` builds the app in memory and hands you a typed client.',
+    code: 'npm test',
+  },
+];
+
+// docs/why.md and docs/performance.md (4-core machine, 50 connections, Node 22).
+const tools = ['Resty v3', 'NestJS', 'Hono', 'Express'];
+const compare: [string, ...string[]][] = [
+  ['Controllers and DI', 'Yes', 'Yes', 'No', 'No'],
+  ['Standard decorators', 'Yes', 'Legacy', 'n/a', 'n/a'],
+  ['Bun, Deno and edge', 'Yes', 'No', 'Yes', 'No'],
+  ['Validation, docs and client from one schema', 'Yes', 'Partial', 'Partial', 'No'],
+  ['MCP tools from routes', 'Yes', 'No', 'No', 'No'],
+  ['GET JSON, req/s', '39k–61k', '13k', '77k', '15k'],
+];
+const versus = [
+  { tool: 'NestJS', own: 'the same controllers and services', other: 'on standard decorators, without reflection, at about 3 times the throughput' },
+  { tool: 'Hono', own: 'Resty is Hono plus structure', other: 'if you want the smallest possible router, use Hono directly' },
+  { tool: 'Resty v2', own: 'v3 is a rewrite on web standards', other: 'v2 stays on Express in maintenance mode, with a migration guide' },
+];
+
+const sections = [
+  { id: 'one-schema', label: 'One schema' },
+  { id: 'how-it-works', label: 'Get started' },
+  { id: 'compare', label: 'Compare' },
+  { id: 'release', label: "What's new" },
+];
+---
+
+<BaseLayout
+  title="Resty.js — typed HTTP APIs on web standards"
+  description="Resty.js is a TypeScript framework for HTTP APIs: controllers on standard decorators, one schema for validation, OpenAPI, a typed client and MCP tools, on Node, Bun, Deno and the edge."
+  path="/"
+  ogImage="/og/index.png"
+>
+  <section class="hero pad" aria-labelledby="claim">
+    <div class="hero-copy">
+      <h1 id="claim" class="h1">Write the schema once. <span class="then">Resty does the other four jobs.</span></h1>
+      <p class="hero-text">
+        Resty.js is a TypeScript framework for HTTP APIs. Controllers on standard decorators, and one schema that
+        validates the request, types the handler, documents the API, types the client and describes tools for AI agents.
+      </p>
+      <div class="install">
+        <pre data-language="bash"><code><span class="prompt">$ </span>{INSTALL}</code></pre>
+        <p class="install-note">
+          Version 3 is a release candidate on <code>@restyjs/core@next</code>. Needs Node 22 or later, or Bun or Deno.
+          Version 2 is <a class="u" href={url('/docs/v2')}>in maintenance mode</a>.
+        </p>
+      </div>
+      <p class="hero-actions">
+        <a class="btn" href={url('/docs/getting-started')}>Read the docs <Chev /></a>
+        <a class="go" href={REPO} rel="noopener">GitHub <Chev /></a>
+      </p>
+    </div>
+    <figure class="hero-fig">
+      <figcaption class="fig">Fig.00 one route, five outputs</figcaption>
+      <div class="hero-art"><Drawing scene="request" unit={22} assemble /></div>
+      <p class="fig-note">A schema and a request go into the controller; OpenAPI, the typed client and MCP tools come out of the same schema.</p>
+    </figure>
+  </section>
+
+  <section class="tiles band" aria-labelledby="h-features">
+    <h2 id="h-features" class="sr-only">Features</h2>
+    <ul class="tile-grid" role="list">
+      {features.map((f, i) => (
+        <li class="tile">
+          <Plate figure={f.figure} ratio={tileRatios[i]} unit={15} reveal />
+          <div class="tile-text">
+            <h3 class="tile-h">{f.title}</h3>
+            <p class="tile-p" set:html={inline(f.body)} />
+            <a class="go" href={url(f.href)}>{f.link}<Chev /></a>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <div class="sheet band">
+    <nav class="index" aria-label="On this page">
+      <ul role="list">
+        {sections.map((s) => <li><a href={`#${s.id}`}>{s.label}</a></li>)}
+      </ul>
+    </nav>
+
+    <div class="sections">
+      <section id="one-schema" class="sec" aria-labelledby="h-schema">
+        <h2 id="h-schema" class="head">One schema, five jobs. <span class="then">Zod, Valibot, ArkType or any other Standard Schema library.</span></h2>
+        <div class="code-grid">
+          <figure class="out">
+            <figcaption class="fig">Fig.01 src/app.ts</figcaption>
+            <Code code={controller} lang="ts" theme={theme} />
+          </figure>
+          <ol class="jobs" role="list">
+            {jobs.map(([h, t], i) => (
+              <li class="job">
+                <span class="pn">{String(i + 1).padStart(2, '0')}</span>
+                <span><span class="job-h">{h}</span> <span class="job-t" set:html={inline(t!)} /></span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <a class="go" href={url('/docs/why')}>Why Resty <Chev /></a>
+      </section>
+
+      <section id="how-it-works" class="sec" aria-labelledby="h-how">
+        <h2 id="h-how" class="head">Get started. <span class="then">A working API with docs and tests in three commands.</span></h2>
+        <div class="how">
+          <ol class="steps" role="list">
+            {steps.map((s, i) => (
+              <li class="step">
+                <span class="pn">{String(i + 1).padStart(2, '0')}</span>
+                <div class="step-text">
+                  <h3 class="step-h">{s.title}</h3>
+                  <p set:html={inline(s.body)} />
+                  <Code code={s.code} lang="bash" theme={theme} />
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <a class="go" href={url('/docs/getting-started')}>The full walkthrough <Chev /></a>
+      </section>
+
+      <section id="compare" class="sec" aria-labelledby="h-compare">
+        <h2 id="h-compare" class="head">How it compares. <span class="then">Resty beside the frameworks TypeScript APIs use today.</span></h2>
+        <div class="table-wrap" role="region" tabindex="0" aria-label="Resty compared with NestJS, Hono and Express">
+          <table class="compare">
+            <thead>
+              <tr><th scope="col"><span class="sr-only">Feature</span></th>{tools.map((t) => <th scope="col">{t}</th>)}</tr>
+            </thead>
+            <tbody>
+              {compare.map(([feature, ...cells]) => (
+                <tr>
+                  <th scope="row">{feature}</th>
+                  {cells.map((c, i) => <td class:list={[c.toLowerCase(), { own: i === 0 }]}>{c}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul class="rows versus" role="list">
+          {versus.map((v) => (
+            <li class="vs-row">
+              <span class="vs-tool">vs {v.tool}</span>
+              <span class="vs-text">{v.own}; <span class="muted">{v.other}.</span></span>
+            </li>
+          ))}
+        </ul>
+        <p class="fig-note bench-note">Throughput from the <a class="u" href={url('/docs/performance')}>benchmarks</a>: a 4-core machine, 50 connections, Node 22. The range for Resty is with and without request scope.</p>
+      </section>
+
+      <section id="release" class="sec" aria-labelledby="h-release">
+        <p class="rel-meta"><span class="stamp">v{release.version}</span> <span class="annot">@restyjs/core@next</span></p>
+        <h2 id="h-release" class="head">What's new. <span class="then" set:html={inline(lead ?? '')} /></h2>
+        {more && <p class="rel-more" set:html={inline(more)} />}
+        <p class="rel-actions">
+          <a class="btn" href={url(`/changelog#${release.anchor}`)}>Read the changelog <Chev /></a>
+          <a class="go" href={url('/docs/migration')}>Migrating from v2 <Chev /></a>
+          <a class="go" href={`${REPO}/releases`} rel="noopener">All releases <Chev /></a>
+        </p>
+      </section>
+    </div>
+  </div>
+
+  <section class="close pad" aria-labelledby="h-close">
+    <div>
+      <h2 id="h-close" class="h1">Build your first API.</h2>
+      <p class="lede">The getting-started guide goes from <code>npm create</code> to a typed, documented, tested API.</p>
+    </div>
+    <a class="btn" href={url('/docs/getting-started')}>Getting started <Chev /></a>
+  </section>
+</BaseLayout>
+
+<script>
+  // Plates below the fold build up once as they arrive. Plates already in view at load are left as drawn,
+  // and nothing is held back without JS or under reduced motion, so a drawing never starts blank on screen.
+  const plates = [...document.querySelectorAll<HTMLElement>('.plate.reveal')];
+  if (plates.length && 'IntersectionObserver' in window && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    const below = plates.filter((p) => p.getBoundingClientRect().top > innerHeight);
+    below.forEach((p) => p.classList.add('pending'));
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const plate = e.target as HTMLElement;
+          plate.classList.replace('pending', 'play');
+          reveal.unobserve(plate);
+          const n = plate.querySelectorAll('.blk').length;
+          setTimeout(() => plate.classList.remove('play'), 700 + n * 55 + 50);
+        }
+      },
+      { threshold: 0.25 },
+    );
+    below.forEach((p) => reveal.observe(p));
+  }
+
+  // Scroll-spy for the section index: the section whose head has passed the header line is current.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.index a')];
+  const targets = links.map((a) => document.getElementById(a.hash.slice(1))).filter((el): el is HTMLElement => el !== null);
+  if (links.length && 'IntersectionObserver' in window) {
+    const visible = new Set<string>();
+    const mark = () => {
+      const current = targets.find((t) => visible.has(t.id)) ?? null;
+      links.forEach((a) => {
+        if (current && a.hash === `#${current.id}`) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => (e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id)));
+        mark();
+      },
+      { rootMargin: '-72px 0px -55% 0px' },
+    );
+    targets.forEach((t) => io.observe(t));
+  }
+</script>
+
+<style>
+  .then { color: var(--muted); }
+  .head code, .h1 code { font-size: 0.85em; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    display: grid; gap: 2.5rem; align-items: center;
+    padding-block: clamp(3rem, 1.5rem + 5vw, 6.5rem) clamp(2.5rem, 1.5rem + 4vw, 5rem);
+  }
+  .hero .h1 { max-width: 19ch; }
+  .hero-text { margin: 1.5rem 0 0; max-width: 33rem; color: var(--muted); font-size: var(--text-ml); }
+  .install { margin-top: 1.75rem; max-width: 36rem; }
+  /* The install line wraps rather than scrolls: it is the one command everybody copies. */
+  .install pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .install pre code { width: auto; }
+  .install-note { margin: 0.625rem 0 0; font-size: var(--text-sm); color: var(--muted); }
+  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin: 1.75rem 0 0; }
+  .hero-copy { min-width: 0; }
+  .hero-fig { margin: 0; display: grid; gap: 1rem; justify-items: start; min-width: 0; }
+  .hero-art { width: min(100%, 28rem); padding-inline-end: 0.5rem; }
+  .fig-note { margin: 0; max-width: 26rem; font-size: var(--text-sm); color: var(--muted); }
+  @media (min-width: 64rem) {
+    .hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 3rem; }
+    .hero-fig { justify-items: center; }
+    .hero-fig .fig, .hero-fig .fig-note { justify-self: start; margin-inline-start: 2rem; }
+  }
+
+  /* ---------- feature tiles ---------- */
+  .tile-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 39.99rem) {
+    .tile :global(.plate) { aspect-ratio: 16 / 9; }
+  }
+  .tile { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  .tile:first-child { border-top: 0; }
+  .tile-text { display: flex; flex-direction: column; flex: 1; padding: 1.5rem var(--gutter) 1rem; }
+  .tile-h { margin: 0; font-size: var(--text-ml); letter-spacing: -0.02em; }
+  .tile-p { margin: 0.5rem 0 0; color: var(--muted); font-size: var(--text-ms); max-width: 30rem; }
+  .tile-p :global(code) { color: var(--ink); overflow-wrap: anywhere; }
+  .tile .go { margin-top: auto; padding-top: 0.75rem; }
+  @media (min-width: 40rem) {
+    .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tile { border-top: 0; }
+    .tile:nth-child(odd) { border-inline-end: 1px solid var(--line); }
+    .tile:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  }
+  @media (min-width: 64rem) {
+    .tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
+    .tile:nth-child(n) { border-top: 0; border-inline-end: 1px solid var(--line); }
+    .tile:last-child { border-inline-end: 0; }
+  }
+
+  /* ---------- index + sections ---------- */
+  .sheet { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .index { display: none; }
+  .sec { padding: clamp(3rem, 2rem + 3vw, 4.75rem) var(--gutter); min-width: 0; }
+  .sec + .sec { border-top: 1px solid var(--line); }
+  .sections { min-width: 0; }
+  @media (min-width: 64rem) {
+    .sheet { grid-template-columns: var(--index) minmax(0, 1fr); }
+    .index { display: block; border-inline-end: 1px solid var(--line); }
+    .index ul { position: sticky; top: 3.5rem; list-style: none; margin: 0; padding: 2.75rem 0; }
+    .index a {
+      position: relative; display: block; padding: 0.4375rem var(--gutter);
+      font-size: var(--text-sm); color: var(--muted); text-decoration: none; transition: color 0.15s ease-out;
+    }
+    .index a:hover { color: var(--ink); }
+    .index a[aria-current]::before { content: ''; position: absolute; inset-inline-start: -1px; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+    .index a[aria-current] { color: var(--ink); }
+    .sec { padding-inline: 2.25rem; }
+  }
+
+  /* code */
+  .code-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem 2.5rem; margin: 2.25rem 0 1.5rem; }
+  .code-grid > * { min-width: 0; }
+  .jobs { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); counter-reset: job; }
+  .job { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 0 0.75rem; padding: 0.875rem 0; border-bottom: 1px solid var(--line); font-size: var(--text-ms); }
+  .job-h { font-weight: 500; }
+  .job-t { color: var(--muted); }
+  .job-t :global(code) { color: var(--ink); }
+  @media (min-width: 72rem) { .code-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+
+  /* how it works */
+  .how { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; margin: 2.5rem 0 1.5rem; }
+  .steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .step { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 0 0.75rem; padding: 1.25rem 0 1.5rem; border-bottom: 1px solid var(--line); }
+  .step .pn { padding-top: 0.125rem; }
+  .step-h { margin: 0; font-size: var(--text-md); letter-spacing: -0.015em; }
+  .step-text { min-width: 0; }
+  .step-text p { margin: 0.375rem 0 0.875rem; color: var(--muted); font-size: var(--text-ms); max-width: 32rem; }
+  .step-text p :global(code) { color: var(--ink); }
+  .how > * { min-width: 0; }
+  .steps { max-width: 44rem; }
+  .out { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; align-content: start; max-width: 44rem; }
+
+  /* compare */
+  .table-wrap { margin-top: 2.25rem; overflow-x: auto; }
+  .compare { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: var(--text-sm); }
+  .compare th, .compare td { padding: 0.75rem 0.75rem 0.75rem 0; text-align: start; border-bottom: 1px solid var(--line); font-weight: 400; }
+  .compare thead th { font-weight: 500; color: var(--ink); border-bottom-color: var(--line-strong); }
+  .compare tbody th { font-weight: 500; }
+  .compare td { color: var(--muted); }
+  .compare td.own { color: var(--ink); font-weight: 500; }
+  .compare td.own::before { content: ''; display: inline-block; width: 0.4375rem; height: 0.4375rem; margin-inline-end: 0.5rem; background: var(--accent); vertical-align: 0.08em; }
+  .versus { margin-top: 2rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .vs-row { display: grid; gap: 0.25rem 1.5rem; padding: 0.875rem 0; }
+  .vs-tool { font-weight: 500; }
+  @media (min-width: 40rem) { .vs-row { grid-template-columns: 9rem minmax(0, 1fr); } }
+  .fit { display: grid; gap: 1.75rem 2.5rem; margin-top: 2rem; }
+  .fit-h { margin: 0 0 0.5rem; font-size: var(--text-md); letter-spacing: -0.015em; }
+  .fit-list { list-style: none; margin: 0; padding: 0; color: var(--muted); font-size: var(--text-ms); }
+  .fit-list li { padding: 0.25rem 0; }
+  .fit-list li::before { content: '—'; margin-inline-end: 0.5rem; color: var(--line-strong); }
+  @media (min-width: 48rem) { .fit { grid-template-columns: 1fr 1fr; } }
+
+  .bench-note { margin-top: 1.25rem; max-width: var(--measure-wide); }
+
+  /* release */
+  .rel-meta { margin: 0 0 1.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+  .rel-more { margin: 1rem 0 0; max-width: var(--measure-wide); color: var(--muted); font-size: var(--text-ms); }
+  .rel-more :global(code) { color: var(--ink); }
+  .rel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.75rem; margin: 1.25rem 0 0; }
+  /* close */
+  .close {
+    display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem 3rem;
+    padding-block: clamp(3.5rem, 2rem + 4vw, 5.5rem);
+    border-top: 1px solid var(--line);
+  }
+  .close > div { min-width: 0; }
+  .close .lede { margin-top: 1rem; }
+</style>

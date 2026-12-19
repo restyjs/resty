@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Chev from '../components/Chev.astro';
+import { url } from '../lib/site';
+---
+
+<BaseLayout title="Page not found — Resty.js" description="This page does not exist." path="/404" ogImage="/og/index.png" noindex>
+  <section class="nf pad" aria-labelledby="h-nf">
+    <p class="annot">404</p>
+    <h1 id="h-nf" class="h1">Page not found. <span class="then">It may have moved in the docs.</span></h1>
+    <p class="acts">
+      <a class="btn" href={url('/docs')}>Documentation <Chev /></a>
+      <a class="go" href={url('/')}>Home <Chev /></a>
+    </p>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf { padding-block: clamp(4rem, 2rem + 8vw, 9rem); }
+  .nf .annot { margin: 0 0 1rem; }
+  .then { color: var(--muted); }
+  .acts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; margin: 2rem 0 0; }
+</style>

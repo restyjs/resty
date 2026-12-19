@@ -4,11 +4,17 @@ on:
   push:
     branches: [master]
     paths:
-      - "packages/docs/**"
+      - "website/**"
+      - "docs/**"
+      - "packages/v3/MIGRATION.md"
+      - "packages/v3/CHANGELOG.md"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
-      - "packages/docs/**"
+      - "website/**"
+      - "docs/**"
+      - "packages/v3/MIGRATION.md"
+      - "packages/v3/CHANGELOG.md"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -26,8 +32,6 @@ jobs:
       pages: ${{ steps.pages.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # lastUpdated timestamps come from git history
 
       - uses: pnpm/action-setup@v2
         with:
@@ -35,11 +39,16 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          # Astro 7 needs Node 22.23.4 or later.
+          node-version: "24"
           cache: "pnpm"
+          cache-dependency-path: website/pnpm-lock.yaml
 
+      # The site (website/) is its own pnpm project, outside the repository's workspace. It renders docs/**,
+      # packages/v3/MIGRATION.md and packages/v3/CHANGELOG.md.
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --filter @restyjs/docs
+        working-directory: website
+        run: pnpm install --frozen-lockfile
 
       # GitHub Pages serves the site under /resty/ (restyjs.github.io/resty). configure-pages reports the
       # base path, so the build follows it if a custom domain is ever added. Pull requests build with "/".
@@ -55,7 +64,14 @@ jobs:
         run: echo "::warning::GitHub Pages is off for this repository. Turn it on in Settings > Pages (Source - GitHub Actions) to deploy the docs."
 
       - name: Build
-        run: pnpm --filter @restyjs/docs build
+        working-directory: website
+        run: pnpm build
+        env:
+          DOCS_BASE: ${{ steps.pages.outputs.base_path }}/
+
+      - name: Check links and anchors
+        working-directory: website
+        run: pnpm anchors
         env:
           DOCS_BASE: ${{ steps.pages.outputs.base_path }}/
 
@@ -63,7 +79,7 @@ jobs:
         if: steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: packages/docs/.vitepress/dist
+          path: website/dist
 
   deploy:
     if: needs.build.outputs.pages == 'true'

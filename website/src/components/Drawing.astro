@@ -1,0 +1,45 @@
+---
+/**
+ * An isometric drawing, built from a scene in src/lib/iso.ts. Decorative: whatever it shows is said in text
+ * beside it, so it is hidden from assistive technology.
+ */
+import { renderScene, sceneByName, type SceneName } from '../lib/iso';
+import { readTokens, type PlateColour } from '../lib/tokens';
+
+export interface Props {
+  scene: SceneName | 'days';
+  /** The plate it is printed on; omit to draw on the page in ink. */
+  plate?: PlateColour;
+  unit?: number;
+  /** Blocks assemble in step order on load (hero only). */
+  assemble?: boolean;
+}
+const { scene, plate, unit = 18, assemble = false } = Astro.props;
+const t = readTokens();
+const svg = renderScene(sceneByName(scene), {
+  unit,
+  plate: plate ? t[plate]! : null,
+  accent: t.vermilion!,
+  muted: t.muted!,
+  className: assemble ? 'drawing assemble' : 'drawing',
+});
+---
+
+<Fragment set:html={svg} />
+
+<style is:global>
+  svg.drawing { display: block; width: 100%; height: auto; max-height: 100%; overflow: visible; }
+  svg.drawing polygon, svg.drawing polyline { vector-effect: non-scaling-stroke; }
+
+  /* The hero's one authored moment: the module graph builds in order, dependencies first. Each block starts
+     already mostly there, so the drawing reads even if the animation never runs. */
+  @media (prefers-reduced-motion: no-preference) {
+    svg.assemble .blk {
+      animation: settle 0.9s var(--ease-out) both;
+      animation-delay: calc(0.25s + var(--i, 0) * 0.12s);
+    }
+  }
+  @keyframes settle {
+    from { transform: translateY(-14px); opacity: 0.25; }
+  }
+</style>

@@ -1,0 +1,211 @@
+---
+/**
+ * Docs search: a static Pagefind index (built over dist/ after `astro build`), read through Pagefind's
+ * JS API and shown in a modal dialog in the site's own design. Opened by any [data-search-open] button,
+ * ⌘K / Ctrl+K, or "/". Without JavaScript the triggers are hidden (.js-only) and nothing else changes.
+ */
+---
+
+<dialog class="search" aria-labelledby="search-label">
+  <div class="s-bar">
+    <svg class="s-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="m11 11 3.5 3.5" stroke="currentColor" stroke-width="1.5" /></svg>
+    <label id="search-label" for="search-input" class="sr-only">Search the docs</label>
+    <input
+      id="search-input"
+      class="s-input"
+      type="search"
+      placeholder="Search the docs"
+      autocomplete="off"
+      spellcheck="false"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded="false"
+      aria-controls="search-results"
+    />
+    <button type="button" class="s-esc" data-search-close>Esc<span class="sr-only">: close search</span></button>
+  </div>
+  <ul id="search-results" class="s-results" role="listbox" aria-label="Results"></ul>
+  <p class="s-status" aria-live="polite"></p>
+  <p class="s-keys" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span></p>
+</dialog>
+
+<script>
+  type Sub = { title: string; url: string; excerpt: string };
+  type Data = { url: string; excerpt: string; meta: { title?: string }; sub_results?: Sub[] };
+  type Pagefind = {
+    init: () => Promise<void>;
+    debouncedSearch: (q: string, opts?: object, ms?: number) => Promise<{ results: { data: () => Promise<Data> }[] } | null>;
+  };
+
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.search');
+  if (dialog) {
+    const input = dialog.querySelector<HTMLInputElement>('.s-input')!;
+    const list = dialog.querySelector<HTMLUListElement>('.s-results')!;
+    const status = dialog.querySelector<HTMLParagraphElement>('.s-status')!;
+    let pagefind: Promise<Pagefind | null> | null = null;
+    let opener: HTMLElement | null = null;
+    let active = -1;
+    let urls: string[] = [];
+
+    // The site has no trailing slashes; Pagefind's URLs do (dist/docs/x/index.html).
+    const base = (document.documentElement.dataset.base ?? '').replace(/\/$/, '');
+    const clean = (u: string) => u.replace(/\/(?=#|$)/, '').replace(/\/index$/, '') || '/';
+    const load = () => {
+      pagefind ??= (async () => {
+        try {
+          const path = `${base}/pagefind/pagefind.js`;
+          const pf = (await import(/* @vite-ignore */ path)) as Pagefind & { options: (o: object) => Promise<void> };
+          await pf.options({ baseUrl: `${base}/` });
+          await pf.init();
+          return pf;
+        } catch {
+          return null;
+        }
+      })();
+      return pagefind;
+    };
+
+    const open = () => {
+      if (dialog.open) return;
+      opener = document.activeElement as HTMLElement | null;
+      dialog.showModal();
+      input.focus();
+      input.select();
+      load();
+    };
+    const close = () => dialog.open && dialog.close();
+    dialog.addEventListener('close', () => {
+      // Focus goes back to whatever opened the search.
+      if (opener && document.contains(opener)) opener.focus();
+      opener = null;
+    });
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+    dialog.querySelector('[data-search-close]')?.addEventListener('click', close);
+    document.querySelectorAll<HTMLElement>('[data-search-open]').forEach((b) => b.addEventListener('click', open));
+
+    // The shortcut hint reads ⌘K on Apple platforms, Ctrl K elsewhere.
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    document.querySelectorAll<HTMLElement>('[data-search-key]').forEach((k) => (k.textContent = mac ? '⌘K' : 'Ctrl K'));
+
+    addEventListener('keydown', (e) => {
+      const t = e.target as HTMLElement;
+      const typing = t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        dialog.open ? close() : open();
+      } else if (e.key === '/' && !typing && !dialog.open) {
+        e.preventDefault();
+        open();
+      }
+    });
+
+    const setActive = (i: number) => {
+      const items = [...list.children] as HTMLElement[];
+      if (!items.length) { active = -1; input.removeAttribute('aria-activedescendant'); return; }
+      active = (i + items.length) % items.length;
+      items.forEach((el, n) => el.setAttribute('aria-selected', String(n === active)));
+      input.setAttribute('aria-activedescendant', items[active]!.id);
+      items[active]!.scrollIntoView({ block: 'nearest' });
+    };
+    const go = (i: number) => { const u = urls[i]; if (u) location.href = u; };
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+      else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); go(active); }
+    });
+    list.addEventListener('click', (e) => {
+      const li = (e.target as HTMLElement).closest('li');
+      if (li) go([...list.children].indexOf(li));
+    });
+    list.addEventListener('mousemove', (e) => {
+      const li = (e.target as HTMLElement).closest('li');
+      const i = li ? [...list.children].indexOf(li) : -1;
+      if (i >= 0 && i !== active) setActive(i);
+    });
+
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // Pagefind's excerpts are HTML-escaped text with <mark> around the matches; keep only those marks.
+    const excerpt = (s: string) => s.replace(/<(?!\/?mark>)[^>]*>/g, '');
+    let run = 0;
+    input.addEventListener('input', async () => {
+      const q = input.value.trim();
+      const mine = ++run;
+      if (!q) { render([]); status.textContent = ''; return; }
+      const pf = await load();
+      if (mine !== run) return;
+      if (!pf) { render([]); status.textContent = 'Search is not available here (the index is built by pnpm build).'; return; }
+      const res = await pf.debouncedSearch(q, {}, 150);
+      if (res === null || mine !== run) return;
+      const pages = await Promise.all(res.results.slice(0, 6).map((r) => r.data()));
+      if (mine !== run) return;
+      const rows = pages.flatMap((p) => {
+        const page = p.meta.title ?? '';
+        const subs = (p.sub_results ?? []).filter((s) => s.title !== page).slice(0, 2);
+        const top = { page, head: '', url: p.url, text: p.excerpt };
+        return subs.length ? subs.map((s) => ({ page, head: s.title, url: s.url, text: s.excerpt })) : [top];
+      }).slice(0, 10);
+      render(rows);
+      status.textContent = rows.length ? `${rows.length} result${rows.length === 1 ? '' : 's'}` : `No results for “${q}”`;
+    });
+
+    function render(rows: { page: string; head: string; url: string; text: string }[]) {
+      urls = rows.map((r) => clean(r.url));
+      list.innerHTML = rows
+        .map(
+          (r, i) => `<li id="sr-${i}" role="option" aria-selected="false"><span class="r-t">${esc(r.page)}${r.head ? ` <span class="r-sep" aria-hidden="true">›</span> <span class="r-h">${esc(r.head)}</span>` : ''}</span><span class="r-x">${excerpt(r.text)}</span></li>`,
+        )
+        .join('');
+      input.setAttribute('aria-expanded', String(rows.length > 0));
+      setActive(rows.length ? 0 : -1);
+    }
+  }
+</script>
+
+<style>
+  .search {
+    width: min(40rem, calc(100vw - 2rem)); max-height: min(36rem, calc(100dvh - 4rem));
+    margin: clamp(1rem, 10vh, 6rem) auto auto; padding: 0;
+    color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line-strong); border-radius: 0;
+    overflow: hidden;
+  }
+  .search[open] { display: flex; flex-direction: column; }
+  .search::backdrop { background: rgb(26 25 22 / 0.32); }
+  .s-bar { display: flex; align-items: center; gap: 0.625rem; padding: 0 0.5rem 0 1rem; border-bottom: 1px solid var(--line); }
+  .s-icon { flex: none; width: 1rem; height: 1rem; color: var(--muted); }
+  .s-input {
+    flex: 1; min-width: 0; min-height: 3.25rem; padding: 0;
+    font: 400 var(--text-md) / 1.4 var(--font-sans); color: var(--ink);
+    background: transparent; border: 0; outline: none; border-radius: 0;
+  }
+  .s-input::-webkit-search-cancel-button { display: none; }
+  .s-bar:focus-within { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .s-esc {
+    flex: none; min-height: 1.75rem; padding: 0 0.5rem;
+    font: 500 var(--text-xs) / 1 var(--font-mono); color: var(--muted);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 0; cursor: pointer;
+  }
+  .s-esc:hover { color: var(--ink); border-color: var(--line-strong); }
+  .s-results { list-style: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .s-results:empty { display: none; }
+  .s-results :global(li) {
+    position: relative; display: grid; gap: 0.25rem; padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--line); cursor: pointer;
+  }
+  .s-results :global(li[aria-selected='true']) { background: var(--raise); }
+  .s-results :global(li[aria-selected='true'])::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 2px; background: var(--accent); }
+  .s-results :global(.r-t) { font-size: var(--text-sm); font-weight: 500; }
+  .s-results :global(.r-sep) { color: var(--muted); font-weight: 400; }
+  .s-results :global(.r-x) { font-size: var(--text-sm); color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .s-results :global(mark) { color: var(--ink); background: none; font-weight: 500; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.2em; }
+  .s-status { margin: 0; padding: 0 1rem; font-size: var(--text-sm); color: var(--muted); }
+  .s-status:not(:empty) { padding-block: 0.75rem; }
+  .s-results:not(:empty) + .s-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); padding: 0; }
+  .s-keys {
+    display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: auto 0 0; padding: 0.5rem 1rem;
+    border-top: 1px solid var(--line); font-size: var(--text-xs); color: var(--muted);
+  }
+  .s-keys kbd { font: 500 var(--text-xs) / 1 var(--font-mono); margin-inline-end: 0.25rem; }
+  @media (max-width: 39.99rem) { .s-keys { display: none; } }
+</style>
