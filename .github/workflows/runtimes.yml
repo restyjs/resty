@@ -1,6 +1,7 @@
 name: Runtimes
 
-# Runs packages/v3/runtime/smoke.ts on every runtime v3 supports: a real server,
+# Runs packages/v3/runtime/smoke.ts on Node, Bun and Deno, and runtime/workers.ts in workerd
+# (Cloudflare Workers, via Miniflare): every runtime v3 supports: a real server,
 # decorators compiled by each runtime, validation, limits, SSE, MCP, WebSockets
 # and the typed client, all against the built package.
 on:
@@ -20,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runtime: ["node 22", "node 24", "bun", "deno"]
+        runtime: ["node 22", "node 24", "bun", "deno", "workers"]
     steps:
       - uses: actions/checkout@v4
 
@@ -54,4 +55,5 @@ jobs:
             node*) pnpm exec tsx runtime/smoke.ts ;;
             bun) bun runtime/smoke.ts ;;
             deno) deno run -A runtime/smoke.ts ;;
+            workers) pnpm exec tsx runtime/workers.ts ;;
           esac

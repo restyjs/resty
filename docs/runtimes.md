@@ -7,10 +7,13 @@
 | Node.js | 22 and 24 | build, tests, benchmarks, smoke test |
 | Bun | latest 1.x | smoke test |
 | Deno | 2.x | smoke test |
-| Cloudflare Workers and other fetch runtimes | current | not yet |
+| Cloudflare Workers | current, with `nodejs_compat` | smoke test in workerd |
+| Other fetch runtimes | current | not yet |
 
 Every pull request runs a smoke test on Node 22, Node 24, Bun and Deno against a real server: decorators
-compiled by each runtime, guards, validation, body limits, SSE, MCP, WebSockets and the typed client.
+compiled by each runtime, guards, validation, body limits, SSE, MCP, WebSockets and the typed client. The
+same checks, plus bindings and request scope, run in workerd (the Workers runtime) through Miniflare, on an app
+bundled with esbuild.
 
 ## Starting a server
 
@@ -45,9 +48,15 @@ Deno.serve({ port: 3000 }, app.fetch);
 **Cloudflare Workers**
 
 ```ts
-// wrangler.toml: compatibility_flags = ["nodejs_compat"] for request scope
+// wrangler.toml: compatibility_flags = ["nodejs_compat"] (request scope uses AsyncLocalStorage)
+import { upgradeWebSocket } from "@hono/cloudflare-workers"; // only for @Ws() routes
+
+const app = resty({ controllers, websocket: upgradeWebSocket });
 export default { fetch: app.fetch };
 ```
+
+Bindings (KV, D1, secrets, vars) reach handlers and middleware as `ctx.c.env`. Wrangler bundles with esbuild,
+which compiles standard decorators.
 
 
 The runtime's extra arguments (Node's connection info, Workers' `env` and execution context) reach middleware as

@@ -10,6 +10,9 @@ API review before the 3.0.0 freeze:
   share one copy of Hono and its types. Add `hono` to your dependencies if it isn't there already (the starter and
   the guides already include it).
 - `app.openapi()` takes its options from `resty({ openapi })` by default; options passed to it override them.
+- Cloudflare Workers is tested in CI: the same checks as Node, Bun and Deno run in workerd through Miniflare.
+  This found that the build stripped the `node:` prefix from `node:async_hooks`, which bundlers for Workers need
+  to recognise a built-in; the published files now keep it.
 - `jwt()`, `loadEnv()` and `@restyjs/core/password` are now stable APIs. `cache()` and `Cache` stay experimental for 3.0.
 
 ## 3.0.0-rc.2
