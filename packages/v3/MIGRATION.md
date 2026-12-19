@@ -10,7 +10,7 @@ v3 keeps the controller-and-service shape of v2. It changes almost everything un
 | Handler input | `@Body()`, `@Param()`, `@Query()`, `@Req()`, ... | One typed `ctx` per route |
 | Validation | `@restyjs/validation` decorators (Zod 3) | Route schemas from any Standard Schema library |
 | Docs | `@restyjs/openapi` | Built in, from the same schemas |
-| Plugins | `@restyjs/jwt`, `rate-limit`, `cache` | `bearer()`, `rateLimit()`, any Hono middleware |
+| Plugins | A dozen `@restyjs/*` packages | Built into `@restyjs/core`, plus any Hono middleware (see [Plugins](#5-plugins)) |
 
 There is no compatibility layer. Port one controller at a time, and run both versions side by side while you
 do (see [Moving gradually](#moving-gradually)).
@@ -136,6 +136,22 @@ Other errors are logged through `onError` and answer a plain 500.
 
 ## 5. Plugins
 
+Every v2 plugin has a v3 replacement, and none of them is a separate package any more:
+
+| v2 package | v3 |
+| --- | --- |
+| `@restyjs/jwt` | `jwt()` guard, with `sign()` |
+| `@restyjs/argon2` | `hashPassword`, `verifyPassword`, `needsRehash` from `@restyjs/core/password` |
+| `@restyjs/config` | `loadEnv(schema, { file: ".env" })` |
+| `@restyjs/cache` | `cache()` middleware and the `Cache` service |
+| `@restyjs/rate-limit` | `rateLimit()` |
+| `@restyjs/validation` | Route schemas: `{ body, query, params, headers, response }` |
+| `@restyjs/openapi` | Built in: `resty({ openapi })` serves `/openapi.json` and `/docs` |
+| `@restyjs/postman` | Import `/openapi.json` into Postman, Insomnia or Bruno, which all read OpenAPI 3.1 |
+| `@restyjs/testing` | `testApp()` from `@restyjs/core/testing` |
+| `@restyjs/prisma`, `@restyjs/typeorm` | A class with `onInit` and `onDestroy` (see [Databases](#databases) below) |
+| `@restyjs/cli` | `npm create @restyjs@next my-api` |
+
 **`@restyjs/jwt`** becomes the `jwt()` guard. `JWTConfiguration({ secret, signOptions })` turns into
 `jwt({ secret, expiresIn, issuer, audience })`, `ValidateJWT` into `@Use(auth)`, `req.token` into
 `auth.user(ctx)`, and signing into `auth.sign(claims)`. `expiresIn` is in seconds, and the secret must be
@@ -197,8 +213,64 @@ Valibot and ArkType all work. Zod 4 also generates the OpenAPI schemas with no e
 
 **`@restyjs/openapi`**: delete it. Pass `openapi: { info }` to `resty()` to get `/openapi.json` and `/docs`.
 
-**`@restyjs/prisma` / `@restyjs/typeorm`**: wrap the client in a class with `onInit` and `onDestroy`
-(see the README's database recipe).
+### Databases
+
+`@restyjs/prisma` and `@restyjs/typeorm` were providers that connected on startup and disconnected on
+shutdown. In v3 any class does that with lifecycle hooks: `onInit` runs before the first request (dependencies
+first) and `onDestroy` runs on `app.close()`. Inject it wherever you used `PrismaService` or `Database`.
+
+**Prisma** (`PrismaService` becomes a small class of your own):
+
+```ts
+import { PrismaClient } from "@prisma/client";
+
+export class Prisma implements OnInit, OnDestroy {
+    readonly client = new PrismaClient(); // pass your adapter or options here
+    onInit() { return this.client.$connect(); }
+    onDestroy() { return this.client.$disconnect(); }
+}
+
+class UserRepo {
+    private readonly prisma = inject(Prisma).client;
+    find(id: string) { return this.prisma.user.findUnique({ where: { id } }); }
+}
+```
+
+**TypeORM** (`Database({ ...options })` becomes a `DataSource` behind a token):
+
+```ts
+import { DataSource } from "typeorm";
+
+export class Db implements OnInit, OnDestroy {
+    readonly source = new DataSource({ type: "postgres", url: env.DATABASE_URL, entities: [User] });
+    onInit() { return this.source.initialize().then(() => undefined); }
+    onDestroy() { return this.source.destroy(); }
+}
+
+class UserRepo {
+    private readonly users = inject(Db).source.getRepository(User);
+}
+```
+
+TypeORM's entity decorators are legacy decorators, so a project that keeps TypeORM entities needs
+`experimentalDecorators` for those files. That conflicts with v3 controllers, which need standard decorators.
+Keep entities in their own package or tsconfig, or move to an ORM without decorators, such as Drizzle or Prisma.
+
+**Drizzle**, as used in the [bookmarks example](../../examples/v3-bookmarks/src/db/database.ts):
+
+```ts
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+
+export class Database implements OnDestroy {
+    private readonly sql = postgres(env.DATABASE_URL);
+    readonly db = drizzle(this.sql);
+    onDestroy() { return this.sql.end(); }
+}
+```
+
+In tests, replace any of them with `providers: [{ provide: Prisma, useValue: fake }]`, or point them at a
+throwaway database (the bookmarks example uses PGlite, an in-memory Postgres).
 
 **`@restyjs/testing`**: use `testApp()` from `@restyjs/core/testing`.
 
