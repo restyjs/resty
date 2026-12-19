@@ -123,6 +123,36 @@ describe("request scope", () => {
         expect(CurrentUser.find()).toBeUndefined();
     });
 
+    it("skips the request id when nothing uses it", async () => {
+        @Controller()
+        class Plain {
+            @Get("/plain")
+            plain() {
+                return { ok: true };
+            }
+        }
+        const plain = resty({ controllers: [Plain] });
+        expect((await plain.request("/plain")).headers.get("x-request-id")).toBeNull();
+        expect((await plain.request("/plain", { headers: { "x-request-id": "abc" } })).headers.get("x-request-id")).toBe("abc");
+        const invalid = await plain.request("/plain", { headers: { "x-request-id": "bad id!" } });
+        expect(invalid.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
+    });
+
+    it("keeps request scope and id echo working without any middleware", async () => {
+        @Controller()
+        class NoMiddleware {
+            @Get("/id")
+            id() {
+                return { id: requestId(), path: currentContext().req.path };
+            }
+        }
+        const app = resty({ controllers: [NoMiddleware] });
+        const res = await app.request("/id");
+        const body = await res.json();
+        expect(body.path).toBe("/id");
+        expect(res.headers.get("x-request-id")).toBe(body.id);
+    });
+
     it("can turn request ids off", async () => {
         const quiet = resty({ controllers: [MeController], requestId: false });
         const res = await quiet.request("/me", { headers: { "x-user": "z" } });

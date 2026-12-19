@@ -16,20 +16,22 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 - [x] Zero-config JSON Schema (Standard JSON Schema) and an API reference page ([#474](https://github.com/restyjs/resty/pull/474))
 - [x] Lifecycle hooks, graceful shutdown, request-scoped values and request ids ([#475](https://github.com/restyjs/resty/pull/475))
 - [x] Server-sent events from `async *` handlers, with a typed streaming client ([#476](https://github.com/restyjs/resty/pull/476))
-- [x] MCP endpoint exposing routes as AI agent tools (2026-07-28 stateless plus legacy clients)
+- [x] MCP endpoint exposing routes as AI agent tools (2026-07-28 stateless plus legacy clients) ([#477](https://github.com/restyjs/resty/pull/477))
+- [x] Benchmarks against v2, Hono, Fastify, Express and NestJS, plus the speed-ups they found
 
 ## Next
 
-1. **Benchmarks.** Requests/sec and latency against v2 (Express), plain Hono, Fastify and NestJS, in CI.
-2. **Ecosystem ports.** Auth (JWT/bearer), rate limiting, caching, CORS and security headers as documented
+1. **Ecosystem ports.** Auth (JWT/bearer), rate limiting, caching, CORS and security headers as documented
    recipes on Hono middleware, plus Prisma/Drizzle examples.
-3. **Testing kit.** `testApp()` helpers: typed client against `app.fetch`, provider overrides, fake clock.
-4. **Migration guide from v2** and a `create-resty` starter.
-5. **Release.** Promote `@restyjs/v3` to `@restyjs/core@3` on npm under a `next` tag. This needs Satish's
+2. **Testing kit.** `testApp()` helpers: typed client against `app.fetch`, provider overrides, fake clock.
+3. **Migration guide from v2** and a `create-resty` starter.
+4. **Release.** Promote `@restyjs/v3` to `@restyjs/core@3` on npm under a `next` tag. This needs Satish's
    go-ahead, because publishing can't be undone.
 
 ## Ideas to evaluate
 
+- Run benchmarks in CI on a schedule and on Node 24, and track regressions.
+- Make request scope cheaper on Node 22, or turn it on automatically only when it is used.
 - MCP: streaming tool results (progress notifications), `subscriptions/listen`, resources and prompts.
 - OpenTelemetry tracing middleware with route names as span names.
 - Typed WebSockets.
