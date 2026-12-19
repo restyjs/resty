@@ -2,7 +2,8 @@
 
 A small CRUD API on the resty v3 prototype: standard decorators, `inject()` for
 dependencies, Zod schemas that type the handlers and feed the OpenAPI document,
-stock Hono middleware (`logger`, `cors`, `bearerAuth`), and a typed client.
+stock Hono middleware (`logger`, `cors`, `bearerAuth`), a typed client, and an MCP endpoint (`/mcp`) that
+AI agents can use.
 
 ```bash
 pnpm --filter @restyjs/v3 build

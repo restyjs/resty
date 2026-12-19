@@ -93,6 +93,32 @@ async *chat({ query }: Ctx<typeof chatRoute>) {
 - The typed client returns an `AsyncIterableIterator` of the yielded type:
   `for await (const { token } of await api.ai.chat({ query: { prompt } })) …`
 
+## MCP: your routes as AI agent tools
+
+Mark routes with `mcp` and turn on the endpoint. Agents (Claude, IDEs, any MCP client) can then list and call them
+as tools over Streamable HTTP at `POST /mcp`:
+
+```ts
+const create = { body: NewTodo, summary: "Create a todo", mcp: true };
+const remove = { params: ById, mcp: { name: "delete_todo", description: "Delete a todo. Cannot be undone." } };
+
+resty({
+    controllers: { todos: TodoController },
+    mcp: { name: "todos", version: "1.0.0", instructions: "A todo list." },
+});
+```
+
+- **One source of truth.** Tool input schemas come from the route schemas, with params, query and body flattened
+  into one object when names don't clash. Output schemas come from `response`, and annotations (read-only,
+  destructive, idempotent) from the HTTP method.
+- **A tool call is a real request to the route,** so validation, middleware and auth all apply. `authorization`
+  and `cookie` are forwarded, and validation errors come back as tool errors the model can correct.
+- **Current spec, with backward compatibility.** Stateless MCP `2026-07-28` (`server/discover`, header validation,
+  no sessions) plus `initialize`-based clients on `2025-03-26` to `2025-11-25`. Tested against the official
+  TypeScript SDK client.
+- **Safety:** browser `Origin`s other than your own are refused (`allowedOrigins` to widen). Streaming routes and
+  routes with header schemas can't be tools yet.
+
 ## API docs
 
 ```ts
