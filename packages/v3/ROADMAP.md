@@ -23,7 +23,8 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 - [x] Testing kit: `testApp()` with a typed in-memory client, provider overrides and `await using` ([#480](https://github.com/restyjs/resty/pull/480))
 - [x] [Migration guide](./MIGRATION.md) from v2, including running v3 inside an existing Express app ([#481](https://github.com/restyjs/resty/pull/481))
 - [x] `create-resty` starter: a notes API with auth, docs, MCP and typed-client tests ([#482](https://github.com/restyjs/resty/pull/482))
-- [x] OpenTelemetry tracing: `otel()` server spans named by route, with W3C trace context
+- [x] OpenTelemetry tracing: `otel()` server spans named by route, with W3C trace context ([#483](https://github.com/restyjs/resty/pull/483))
+- [x] Benchmarks in CI on Node 22 and 24, failing on regressions relative to Hono
 
 ## Next
 
@@ -33,7 +34,6 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 
 ## Ideas to evaluate
 
-- Run benchmarks in CI on a schedule and on Node 24, and track regressions.
 - Make request scope cheaper on Node 22, or turn it on automatically only when it is used.
 - MCP: streaming tool results (progress notifications), `subscriptions/listen`, resources and prompts.
 - Typed WebSockets.
