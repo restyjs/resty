@@ -3,7 +3,7 @@ import type { RouteContext } from "./context";
 import { Container, type Constructor, type Provider } from "./di";
 import { HttpError, ValidationError, type RequestPart, type ValidationIssue } from "./errors";
 import { readMetadata, type HttpMethod, type RouteOptions } from "./metadata";
-import { buildOpenAPI, type OpenAPIOptions } from "./openapi";
+import { buildOpenAPI, docsPage, type OpenAPIOptions } from "./openapi";
 import type { StandardSchemaV1 } from "./standard-schema";
 
 /**
@@ -18,8 +18,11 @@ export interface RestyOptions<C extends Controllers = Controllers> {
     providers?: Provider[];
     /** Hono middleware that runs before every route. */
     middleware?: MiddlewareHandler[];
-    /** Serve an OpenAPI document. Off unless set. */
-    openapi?: OpenAPIOptions & { path?: string };
+    /**
+     * Serve an OpenAPI document at `path` (default `/openapi.json`), and an
+     * interactive API reference at `docs` (default `/docs`; `false` turns it off).
+     */
+    openapi?: OpenAPIOptions & { path?: string; docs?: string | false };
     /** Called with every error that is not an HttpError, before the 500 response. */
     onError?: (error: unknown, c: HonoContext) => void;
 }
@@ -195,7 +198,13 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
     const openapi = (opts: OpenAPIOptions) => buildOpenAPI(routes, opts);
     if (options.openapi) {
         const doc = openapi(options.openapi);
-        hono.get(options.openapi.path ?? "/openapi.json", (c) => c.json(doc));
+        const specPath = options.openapi.path ?? "/openapi.json";
+        hono.get(specPath, (c) => c.json(doc));
+        const docsPath = options.openapi.docs ?? "/docs";
+        if (docsPath !== false) {
+            const html = docsPage(options.openapi.info.title, specPath);
+            hono.get(docsPath, (c) => c.html(html));
+        }
     }
 
     const manifest = (): Manifest => {

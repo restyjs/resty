@@ -11,7 +11,7 @@ pnpm --filter v3-todos-example start
 curl -X POST localhost:3000/todos -H 'authorization: Bearer dev-token' \
   -H 'content-type: application/json' -d '{"title":"try resty v3"}'
 curl localhost:3000/todos?done=false
-curl localhost:3000/openapi.json
+curl localhost:3000/openapi.json   # API reference UI at http://localhost:3000/docs
 
 # typed client (src/client-demo.ts), with the server running
 pnpm --filter v3-todos-example manifest     # after changing routes
