@@ -13,6 +13,7 @@ import type { RouteContext } from "./context";
 import type { RouteSchemas } from "./metadata";
 import type { StandardSchemaV1 } from "./standard-schema";
 import type { SseEvent } from "./streaming";
+import { parseSse } from "./sse-parse";
 
 /**
  * The schema's input type, with any `unknown` in it (e.g. from `z.coerce.number()`)
@@ -140,41 +141,9 @@ function buildUrl(baseUrl: string, path: string, input: RawInput): string {
 /** Parses a server-sent event stream into each event's JSON data. An `error` event throws ClientError. */
 async function* readEvents(response: Response): AsyncIterableIterator<unknown> {
     if (!response.body) return;
-    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-    let buffer = "";
-    try {
-        while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            buffer += value;
-            let boundary: number;
-            while ((boundary = buffer.search(/\r?\n\r?\n/)) !== -1) {
-                const block = buffer.slice(0, boundary);
-                buffer = buffer.slice(boundary).replace(/^\r?\n\r?\n/, "");
-                let event = "message";
-                const data: string[] = [];
-                for (const line of block.split(/\r?\n/)) {
-                    if (line.startsWith(":")) continue;
-                    const colon = line.indexOf(":");
-                    const field = colon === -1 ? line : line.slice(0, colon);
-                    const val = colon === -1 ? "" : line.slice(colon + 1).replace(/^ /, "");
-                    if (field === "event") event = val;
-                    else if (field === "data") data.push(val);
-                }
-                if (data.length === 0) continue;
-                const raw = data.join("\n");
-                let parsed: unknown;
-                try {
-                    parsed = JSON.parse(raw);
-                } catch {
-                    parsed = raw;
-                }
-                if (event === "error") throw new ClientError(500, parsed, response);
-                yield parsed;
-            }
-        }
-    } finally {
-        await reader.cancel().catch(() => undefined);
+    for await (const { event, data } of parseSse(response.body)) {
+        if (event === "error") throw new ClientError(500, data, response);
+        yield data;
     }
 }
 

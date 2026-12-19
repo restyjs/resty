@@ -33,7 +33,11 @@ export class TodoController {
     }
 
     /** Live feed of changes as server-sent events. Declared before "/:id" so it matches first. */
-    @Get("/changes", { summary: "Stream todo changes" })
+    @Get("/changes", {
+        summary: "Stream todo changes",
+        // Agents get the changes made during a 10 second window.
+        mcp: { name: "watch_todos", description: "Watch for todo changes for 10 seconds", maxDurationMs: 10_000 },
+    })
     async *changes() {
         yield* this.todos.changes();
     }

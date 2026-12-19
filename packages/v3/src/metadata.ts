@@ -37,6 +37,10 @@ export interface McpToolOptions {
     title?: string;
     /** What the tool does, for the model. Defaults to the route's description or summary. */
     description?: string;
+    /** For `async *` routes: stop after this many items, since agents need a result that ends. Default 100. */
+    maxItems?: number;
+    /** For `async *` routes: stop after this long (ms) and return what arrived. Default 30000. */
+    maxDurationMs?: number;
     /** Behaviour hints. Clients treat them as untrusted. Defaults derive from the HTTP method. */
     annotations?: {
         readOnlyHint?: boolean;

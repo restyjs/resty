@@ -12,6 +12,7 @@ import type { ResolvedRoute } from "./app";
 import { toJSONSchema, type JSONSchema, type JSONSchemaConverter } from "./json-schema";
 import type { McpToolOptions } from "./metadata";
 import { requestId } from "./request-scope";
+import { parseSse } from "./sse-parse";
 
 export const MODERN_VERSIONS = ["2026-07-28"] as const;
 export const LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"] as const;
@@ -47,6 +48,11 @@ export interface McpOptions {
     allowedOrigins?: string[];
     /** Request headers copied onto the route request a tool call makes. Default: authorization, cookie. */
     forwardHeaders?: string[];
+    /**
+     * How long clients may cache `tools/list`, in ms (2026-07-28 `ttlMs`). Tools are fixed when the
+     * app starts, so the default is 5 minutes.
+     */
+    listTtlMs?: number;
     toJSONSchema?: JSONSchemaConverter;
 }
 
@@ -56,6 +62,9 @@ interface Tool {
     /** Which request part each flattened argument belongs to; undefined when arguments are nested by part. */
     flat?: Map<string, "params" | "query" | "body">;
     definition: Record<string, unknown>;
+    /** Limits for streaming routes. */
+    maxItems: number;
+    maxDurationMs: number;
 }
 
 type Parts = "params" | "query" | "body";
@@ -74,7 +83,6 @@ function buildTool(route: ResolvedRoute, convert?: JSONSchemaConverter): Tool {
     const opts: McpToolOptions = typeof o.mcp === "object" ? o.mcp : {};
     const name = opts.name ?? `${route.key}_${String(route.handler)}`.replace(/[^A-Za-z0-9_.-]/g, "_");
     if (!/^[A-Za-z0-9_.-]{1,128}$/.test(name)) throw new TypeError(`Invalid MCP tool name "${name}"`);
-    if (route.streaming) throw new TypeError(`MCP tool ${name}: streaming routes can't be tools yet`);
     if (o.headers) throw new TypeError(`MCP tool ${name}: routes with a headers schema can't be tools`);
 
     const parts: Partial<Record<Parts, JSONSchema>> = {};
@@ -124,7 +132,7 @@ function buildTool(route: ResolvedRoute, convert?: JSONSchemaConverter): Tool {
         ...(opts.title && { title: opts.title }),
         description: opts.description ?? o.description ?? o.summary ?? `${route.method} ${route.path}`,
         inputSchema,
-        ...(output?.type === "object" && { outputSchema: output }),
+        ...(!route.streaming && output?.type === "object" && { outputSchema: output }),
         annotations: {
             readOnlyHint: readOnly,
             destructiveHint: route.method === "DELETE",
@@ -132,7 +140,10 @@ function buildTool(route: ResolvedRoute, convert?: JSONSchemaConverter): Tool {
             ...opts.annotations,
         },
     };
-    return { name, route, flat, definition };
+    const maxItems = opts.maxItems ?? 100;
+    const maxDurationMs = opts.maxDurationMs ?? 30_000;
+    if (!(maxItems > 0) || !(maxDurationMs > 0)) throw new TypeError(`MCP tool ${name}: maxItems and maxDurationMs must be positive`);
+    return { name, route, flat, definition, maxItems, maxDurationMs };
 }
 
 /** Collects the tools declared on routes. Throws on duplicate names. */
@@ -191,6 +202,40 @@ const decodeHeader = (value: string | undefined): string | undefined => {
 };
 
 type JsonRpcId = string | number | null;
+
+interface Collected {
+    items: unknown[];
+    /** Why reading stopped early, when it did. */
+    stopped?: string;
+    error?: unknown;
+}
+
+/**
+ * Reads a streaming route's events into a list. Stops at `maxItems` or after
+ * `maxMs`, whichever comes first, and cancels the route's generator then.
+ */
+function collect(body: ReadableStream, maxItems: number, maxMs: number) {
+    return async (onItem?: (item: unknown, n: number) => void): Promise<Collected> => {
+        const items: unknown[] = [];
+        const timeout = new AbortController();
+        const timer = setTimeout(() => timeout.abort(), maxMs);
+        try {
+            for await (const { event, data } of parseSse(body, timeout.signal)) {
+                if (event === "error") return { items, error: data };
+                items.push(data);
+                onItem?.(data, items.length);
+                if (items.length >= maxItems) return { items, stopped: `${maxItems} items` }; // leaving the loop cancels the route
+            }
+        } catch (error) {
+            return { items, error: error instanceof Error ? error.message : String(error) };
+        } finally {
+            clearTimeout(timer);
+        }
+        return timeout.signal.aborted ? { items, stopped: `${maxMs} ms` } : { items };
+    };
+}
+
+const truncate = (s: string, max = 1000) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 
 /** Registers the MCP endpoint on the Hono app. */
 export function mountMcp(
@@ -261,7 +306,11 @@ export function mountMcp(
             });
         }
 
-        const complete = <T extends object>(result: T) => (modern ? { resultType: "complete", ...result } : result);
+        // Modern results name the server in _meta (SHOULD); legacy ones carry nothing extra.
+        const complete = <T extends object>(result: T) =>
+            modern
+                ? { resultType: "complete", ...result, _meta: { [META.serverInfo]: serverInfo, ...(result as { _meta?: object })._meta } }
+                : result;
 
         switch (msg.method) {
             case "initialize": {
@@ -283,14 +332,23 @@ export function mountMcp(
                     complete({
                         supportedVersions: SUPPORTED,
                         capabilities,
-                        _meta: { [META.serverInfo]: serverInfo },
                         ...(options.instructions && { instructions: options.instructions }),
                     }),
                 );
             case "ping":
-                return reply(c, id, complete({}));
+                // Removed in 2026-07-28; legacy clients still use it.
+                if (modern) break;
+                return reply(c, id, {});
             case "tools/list":
-                return reply(c, id, complete({ tools: tools.map((t) => t.definition) }));
+                return reply(
+                    c,
+                    id,
+                    complete({
+                        tools: tools.map((t) => t.definition),
+                        // 2026-07-28 CacheableResult. The list is the same for every client.
+                        ...(modern && { ttlMs: options.listTtlMs ?? 300_000, cacheScope: "public" }),
+                    }),
+                );
             case "tools/call": {
                 const tool = byName.get(params.name as string);
                 if (!tool) return fail(c, id, ERR.invalidParams, `Unknown tool: ${String(params.name)}`);
@@ -303,10 +361,55 @@ export function mountMcp(
                     const v = c.req.header(h);
                     if (v) headers.set(h, v);
                 }
+                // Trace context travels in _meta (2026-07-28); hand it to the route as W3C headers.
+                for (const key of ["traceparent", "tracestate", "baggage"]) {
+                    if (typeof meta[key] === "string") headers.set(key, meta[key] as string);
+                }
                 const rid = requestId();
                 if (rid) headers.set("x-request-id", rid);
 
                 const res = await hono.fetch(toRequest(tool, args as Record<string, unknown>, new URL(c.req.url), headers));
+
+                if (tool.route.streaming && res.ok && res.body && (res.headers.get("content-type") ?? "").includes("text/event-stream")) {
+                    const progressToken = meta.progressToken as string | number | undefined;
+                    const items = collect(res.body, tool.maxItems, tool.maxDurationMs);
+                    const finish = (r: Collected) => {
+                        const text = JSON.stringify(r.items);
+                        const content = [{ type: "text", text }];
+                        if (r.stopped) content.push({ type: "text", text: `Stopped reading after ${r.stopped} (the tool's limit).` });
+                        if (r.error !== undefined) content.push({ type: "text", text: `Error: ${JSON.stringify(r.error)}` });
+                        return complete({
+                            content,
+                            ...(r.error === undefined && { structuredContent: modern ? r.items : { items: r.items } }),
+                            isError: r.error !== undefined,
+                        });
+                    };
+                    // With a progress token and an SSE-capable client, report each item as it arrives.
+                    if (progressToken !== undefined && (c.req.header("accept") ?? "").includes("text/event-stream")) {
+                        const encoder = new TextEncoder();
+                        const send = (message: unknown) => encoder.encode(`event: message\ndata: ${JSON.stringify(message)}\n\n`);
+                        const stream = new ReadableStream<Uint8Array>({
+                            async start(controller) {
+                                const result = await items((item, n) =>
+                                    controller.enqueue(
+                                        send({
+                                            jsonrpc: "2.0",
+                                            method: "notifications/progress",
+                                            params: { progressToken, progress: n, message: truncate(JSON.stringify(item)) },
+                                        }),
+                                    ),
+                                );
+                                controller.enqueue(send({ jsonrpc: "2.0", id, result: finish(result) }));
+                                controller.close();
+                            },
+                        });
+                        return new Response(stream, {
+                            headers: { "content-type": "text/event-stream", "cache-control": "no-cache" },
+                        });
+                    }
+                    return reply(c, id, finish(await items()));
+                }
+
                 const text = await res.text();
                 let data: unknown = text;
                 if ((res.headers.get("content-type") ?? "").includes("application/json")) {
@@ -334,9 +437,8 @@ export function mountMcp(
                     }),
                 );
             }
-            default:
-                return fail(c, id, ERR.methodNotFound, `Method not found: ${msg.method}`, modern ? 404 : 200);
         }
+        return fail(c, id, ERR.methodNotFound, `Method not found: ${msg.method}`, modern ? 404 : 200);
     }));
 
     return tools;

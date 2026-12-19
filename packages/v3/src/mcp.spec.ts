@@ -277,14 +277,117 @@ describe("MCP transport rules", () => {
         }
         expect(() => resty({ controllers: [Dup], mcp: { name: "x", version: "1" } })).toThrow('Duplicate MCP tool name "same"');
 
-        const streamRoute = { mcp: true };
+        const badLimit = { mcp: { maxItems: 0 } };
         @Controller()
         class Streamer {
-            @Get("/s", streamRoute)
+            @Get("/s", badLimit)
             async *s() {
                 yield 1;
             }
         }
-        expect(() => resty({ controllers: [Streamer], mcp: { name: "x", version: "1" } })).toThrow("streaming routes can't be tools");
+        expect(() => resty({ controllers: [Streamer], mcp: { name: "x", version: "1" } })).toThrow("maxItems and maxDurationMs must be positive");
+    });
+});
+
+
+describe("MCP streaming tools, caching and trace context", () => {
+    const search = { query: z.object({ q: z.string() }), mcp: { maxItems: 3 } };
+    const feed = { mcp: { maxDurationMs: 50 } };
+    let cancelled = 0;
+
+    @Controller("/s")
+    class Streams {
+        @Get("/search", search)
+        async *search({ query }: Ctx<typeof search>) {
+            try {
+                for (let i = 1; i <= 5; i++) yield { hit: `${query.q}-${i}` };
+            } finally {
+                cancelled++;
+            }
+        }
+
+        @Get("/feed", feed)
+        async *feed() {
+            yield { tick: 1 };
+            await new Promise(() => {}); // never ends on its own
+        }
+
+        @Get("/broken", { mcp: true })
+        async *broken() {
+            yield 1;
+            throw NotFound("gone");
+        }
+
+        @Get("/trace", { mcp: true })
+        trace(ctx: Ctx) {
+            return { traceparent: ctx.headers.traceparent ?? null };
+        }
+    }
+
+    const app = resty({ controllers: { s: Streams }, mcp: { name: "s", version: "1", listTtlMs: 1000 } });
+    const call = (name: string, args: object, extraMeta: object = {}, accept = "application/json, text/event-stream") =>
+        app.request("/mcp", {
+            method: "POST",
+            headers: { "content-type": "application/json", accept, "mcp-protocol-version": MODERN, "mcp-method": "tools/call", "mcp-name": name },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args, _meta: { ...meta, ...extraMeta } } }),
+        });
+
+    it("collects a streaming route into one result, capped at maxItems", async () => {
+        const res = await call("s_search", { q: "x" });
+        expect(res.headers.get("content-type")).toContain("application/json");
+        const { result } = await res.json();
+        expect(result.structuredContent).toEqual([{ hit: "x-1" }, { hit: "x-2" }, { hit: "x-3" }]);
+        expect(result.content[1].text).toBe("Stopped reading after 3 items (the tool's limit).");
+        expect(result.isError).toBe(false);
+        expect(cancelled).toBeGreaterThan(0); // the generator's finally ran
+    });
+
+    it("streams progress notifications when the client sends a progressToken", async () => {
+        const res = await call("s_search", { q: "y" }, { progressToken: "p1" });
+        expect(res.headers.get("content-type")).toBe("text/event-stream");
+        const messages = (await res.text())
+            .split("\n\n")
+            .filter(Boolean)
+            .map((block) => JSON.parse(block.split("\n").find((l) => l.startsWith("data: "))!.slice(6)));
+        expect(messages.slice(0, 3).map((m) => m.params)).toEqual([
+            { progressToken: "p1", progress: 1, message: '{"hit":"y-1"}' },
+            { progressToken: "p1", progress: 2, message: '{"hit":"y-2"}' },
+            { progressToken: "p1", progress: 3, message: '{"hit":"y-3"}' },
+        ]);
+        expect(messages[3]).toMatchObject({ id: 7, result: { resultType: "complete", structuredContent: [{ hit: "y-1" }, { hit: "y-2" }, { hit: "y-3" }] } });
+    });
+
+    it("stops endless streams after maxDurationMs and reports stream errors", async () => {
+        const feedResult = (await (await call("s_feed", {})).json()).result;
+        expect(feedResult.structuredContent).toEqual([{ tick: 1 }]);
+        expect(feedResult.content[1].text).toBe("Stopped reading after 50 ms (the tool's limit).");
+
+        const broken = (await (await call("s_broken", {})).json()).result;
+        expect(broken.isError).toBe(true);
+        expect(broken.content[1].text).toContain("gone");
+    });
+
+    it("hands _meta trace context to the route", async () => {
+        const traceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+        const { result } = await (await call("s_trace", {}, { traceparent })).json();
+        expect(result.structuredContent).toEqual({ traceparent });
+    });
+
+    it("marks tools/list cacheable and drops ping for modern clients", async () => {
+        const list = await app.request("/mcp", {
+            method: "POST",
+            headers: { "content-type": "application/json", "mcp-protocol-version": MODERN, "mcp-method": "tools/list" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: meta } }),
+        });
+        const { result } = await list.json();
+        expect(result).toMatchObject({ ttlMs: 1000, cacheScope: "public", _meta: { "io.modelcontextprotocol/serverInfo": { name: "s" } } });
+        expect(result.tools.find((t: { name: string }) => t.name === "s_search").outputSchema).toBeUndefined();
+
+        const ping = await app.request("/mcp", {
+            method: "POST",
+            headers: { "content-type": "application/json", "mcp-protocol-version": MODERN, "mcp-method": "ping" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "ping", params: { _meta: meta } }),
+        });
+        expect(ping.status).toBe(404);
     });
 });
