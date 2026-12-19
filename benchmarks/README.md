@@ -28,3 +28,10 @@ See [RESULTS.md](./RESULTS.md) for the latest run.
   - Create request ids lazily, using `node:crypto`'s `randomUUID`, which is several times faster than the global
     `crypto.randomUUID`.
   - Read params, query and headers lazily, and skip validation and body parsing on schema-less GETs.
+
+## In CI
+
+`.github/workflows/bench.yml` runs v3, v3 without request scope, and Hono on Node 22 and 24. It runs weekly, on
+demand, and on PRs that touch `packages/v3/src` or this folder. Results go to the job summary. The job fails if
+resty v3 falls below 35% of Hono's req/s (`MIN_RATIO_VS_HONO`). Comparing against Hono on the same runner keeps
+the check stable even though shared runners are noisy.

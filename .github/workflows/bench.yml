@@ -1,0 +1,52 @@
+name: Benchmarks
+
+# Guards v3 against performance regressions. Absolute numbers on shared runners
+# are noisy, so the check compares resty v3 against plain Hono on the same machine.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  pull_request:
+    branches: [master]
+    paths:
+      - "packages/v3/src/**"
+      - "benchmarks/**"
+      - ".github/workflows/bench.yml"
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: "pnpm"
+
+      - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
+
+      - run: pnpm turbo run build --filter=@restyjs/v3
+
+      - name: Benchmark v3 against Hono
+        working-directory: benchmarks
+        env:
+          ONLY: v3,v3-noscope,hono
+          DURATION: "5"
+          OUTPUT: ${{ runner.temp }}/bench.md
+          MIN_RATIO_VS_HONO: "0.35"
+        run: pnpm bench
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "### Node ${{ matrix.node }}" >> "$GITHUB_STEP_SUMMARY"
+          cat "${{ runner.temp }}/bench.md" >> "$GITHUB_STEP_SUMMARY" || true

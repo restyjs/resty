@@ -314,8 +314,13 @@ From [benchmarks](../../benchmarks) on a 4-core machine (50 connections, Node 22
 | resty v2 (Express) | 14,239 | 11,133 |
 | NestJS (Express) | 12,812 | 10,793 |
 
-On Node 22, request scope (`AsyncLocalStorage`) is the main cost. Turn it off with `requestScope: false` if you
-don't use `RequestValue`, `currentContext()` or `requestId()`.
+On Node 22, request scope (`AsyncLocalStorage`) is the main cost. Node 24 makes it much cheaper: running the same
+benchmark with `--experimental-async-context-frame`, which is the default on Node 24, gave about 17% more on GET
+and 30% more on POST. Turn it off with `requestScope: false` if you don't use `RequestValue`, `currentContext()`,
+`requestId()` or `auth.user()` without a `ctx`.
+
+The [Benchmarks workflow](../../.github/workflows/bench.yml) runs v3 against Hono on Node 22 and 24 for every PR
+that touches `packages/v3/src`, and fails if v3 drops below 35% of Hono's throughput in either scenario.
 
 ## Compared with v2
 
