@@ -369,6 +369,10 @@ describe("controllers", () => {
     });
 });
 
+/** Reads a nested value from a JSON document by keys. */
+const at = (doc: unknown, ...keys: string[]): unknown =>
+    keys.reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], doc);
+
 describe("openapi", () => {
     const route = {
         params: z.object({ id: z.coerce.number() }),
@@ -393,10 +397,8 @@ describe("openapi", () => {
 
     const app = resty({
         controllers: [TodoController],
-        openapi: {
-            info: { title: "Todos", version: "1.0.0" },
-            toJSONSchema: (s) => z.toJSONSchema(s as z.ZodType, { io: "input" }) as Record<string, unknown>,
-        },
+        // No converter: Zod 4 implements Standard JSON Schema.
+        openapi: { info: { title: "Todos <&>", version: "1.0.0" } },
     });
 
     it("serves an OpenAPI 3.1 document built from the routes", async () => {
@@ -412,5 +414,59 @@ describe("openapi", () => {
         const post = doc.paths["/todos"].post;
         expect(post.requestBody.content["application/json"].schema.required).toEqual(["title"]);
         expect(Object.keys(post.responses)).toEqual(["201", "400"]);
+        expect(JSON.stringify(doc)).not.toContain("$schema");
+    });
+
+    it("serves an API reference page that points at the document", async () => {
+        const res = await app.request("/docs");
+        expect(res.headers.get("content-type")).toMatch(/text\/html/);
+        const html = await res.text();
+        expect(html).toContain('data-url="/openapi.json"');
+        expect(html).toContain("<title>Todos &lt;&amp;&gt;</title>");
+    });
+
+    it("documents request bodies as input and responses as output", () => {
+        const withDefault = z.object({ done: z.boolean().default(false) });
+        const route = { body: withDefault, response: withDefault };
+        @Controller()
+        class C {
+            @Post("/x", route)
+            x({ body }: Ctx<typeof route>) {
+                return body;
+            }
+        }
+        const doc = resty({ controllers: [C] }).openapi({ info: { title: "t", version: "1" } });
+        const op = at(doc, "paths", "/x", "post");
+        expect(at(op, "requestBody", "content", "application/json", "schema", "required")).toBeUndefined();
+        expect(at(op, "responses", "200", "content", "application/json", "schema", "required")).toEqual(["done"]);
+    });
+
+    it("uses a custom converter first, and {} when a schema has no JSON Schema", () => {
+        const route = { body: v.object({ name: v.string() }) };
+        @Controller()
+        class C {
+            @Post("/v", route)
+            create() {}
+        }
+        const app2 = resty({ controllers: [C], openapi: { info: { title: "t", version: "1" }, docs: false } });
+        const bodySchema = (doc: unknown) =>
+            at(doc, "paths", "/v", "post", "requestBody", "content", "application/json", "schema");
+        expect(bodySchema(app2.openapi({ info: { title: "t", version: "1" } }))).toEqual({});
+        const custom = app2.openapi({
+            info: { title: "t", version: "1" },
+            toJSONSchema: (_s, io) => ({ type: "object", description: io }),
+        });
+        expect(bodySchema(custom)).toEqual({
+            type: "object",
+            description: "input",
+        });
+    });
+
+    it("can turn the docs page off", async () => {
+        @Controller()
+        class C {}
+        const app2 = resty({ controllers: [C], openapi: { info: { title: "t", version: "1" }, docs: false } });
+        expect((await app2.request("/docs")).status).toBe(404);
+        expect((await app2.request("/openapi.json")).status).toBe(200);
     });
 });

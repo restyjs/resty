@@ -13,7 +13,8 @@ Nest-style controllers, done the modern way:
 - **Type-checked handlers.** The handler's context is typed from the route's schemas, and the compiler rejects a
   handler whose parameter does not match its route.
 - **DI without reflection.** `inject(Service)` in a field initializer. Swap anything in tests with `providers`.
-- **OpenAPI 3.1 from the same schemas.**
+- **OpenAPI 3.1 and an API reference page from the same schemas.** Zero config for libraries that implement
+  [Standard JSON Schema](https://github.com/standard-schema/standard-schema) (Zod 4); pass `toJSONSchema` for others.
 - **All Hono middleware works** via `@Use()` or the app's `middleware` list.
 - **Typed client.** `createClient<typeof app>()` mirrors your controllers. Inputs and return types come straight
   from the handlers, with no codegen step for types.
@@ -43,6 +44,18 @@ class TodoController {
 const app = resty({ controllers: [TodoController] });
 export default { fetch: app.fetch }; // Bun, Workers; or serve(app) from @hono/node-server
 ```
+
+## API docs
+
+```ts
+const app = resty({
+    controllers: { todos: TodoController },
+    openapi: { info: { title: "Todos", version: "1.0.0" } }, // /openapi.json and /docs
+});
+```
+
+Request bodies, params and query are documented with each schema's input type, and responses with its output type.
+Set `docs: false` to serve only the JSON, or `path`/`docs` to move them.
 
 ## Typed client
 
@@ -102,6 +115,8 @@ happen before decorated classes are defined; a normal `import` at the top of the
 | Validation | class-validator style | any Standard Schema library |
 | Handler args | `@Body()`, `@Param()`, ... | one typed context object |
 | OpenAPI | separate package | built in, from the same schemas |
+
+See the [roadmap](./ROADMAP.md) for what's next.
 
 ## Not done yet
 

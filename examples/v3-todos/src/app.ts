@@ -54,9 +54,7 @@ export const app = resty({
     // Record form: the keys name the controllers on the typed client (`api.todos`).
     controllers: { todos: TodoController },
     middleware: [logger(), cors()],
-    openapi: {
-        info: { title: "Todos", version: "1.0.0" },
-        toJSONSchema: (schema) => z.toJSONSchema(schema as z.ZodType, { io: "input" }) as Record<string, unknown>,
-    },
+    // Zod 4 schemas convert to JSON Schema on their own. The API reference is served at /docs.
+    openapi: { info: { title: "Todos", version: "1.0.0" } },
     onError: (error) => console.error(error),
 });

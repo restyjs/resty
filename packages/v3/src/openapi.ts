@@ -1,17 +1,16 @@
 import type { ResolvedRoute } from "./app";
+import { toJSONSchema, type JSONSchema, type JSONSchemaConverter } from "./json-schema";
 import type { StandardSchemaV1 } from "./standard-schema";
 
 export interface OpenAPIOptions {
     info: { title: string; version: string; description?: string };
+    servers?: { url: string; description?: string }[];
     /**
-     * Turns a schema into JSON Schema. Standard Schema does not cover this, so
-     * pass your library's converter, e.g. `(s) => z.toJSONSchema(s)` for Zod 4.
-     * Without it, schemas show up as `{}`.
+     * Converts schemas to JSON Schema. Not needed for libraries that implement
+     * Standard JSON Schema, such as Zod 4. Return `undefined` to fall back to that.
      */
-    toJSONSchema?: (schema: StandardSchemaV1) => Record<string, unknown>;
+    toJSONSchema?: JSONSchemaConverter;
 }
-
-type JSONSchema = Record<string, unknown>;
 
 function pathParams(path: string): string[] {
     return [...path.matchAll(/:([A-Za-z0-9_]+)/g)].map((m) => m[1]!);
@@ -19,8 +18,8 @@ function pathParams(path: string): string[] {
 
 /** Builds an OpenAPI 3.1 document from resty's resolved routes. */
 export function buildOpenAPI(routes: ResolvedRoute[], options: OpenAPIOptions): Record<string, unknown> {
-    const convert = (schema: StandardSchemaV1 | undefined): JSONSchema | undefined =>
-        schema ? (options.toJSONSchema?.(schema) ?? {}) : undefined;
+    const convert = (schema: StandardSchemaV1 | undefined, io: "input" | "output" = "input"): JSONSchema | undefined =>
+        schema ? toJSONSchema(schema, io, options.toJSONSchema) : undefined;
 
     const paths: Record<string, Record<string, unknown>> = {};
     for (const route of routes) {
@@ -50,7 +49,7 @@ export function buildOpenAPI(routes: ResolvedRoute[], options: OpenAPIOptions): 
             responses: {
                 [status]: {
                     description: "Success",
-                    ...(o.response && { content: { "application/json": { schema: convert(o.response) } } }),
+                    ...(o.response && { content: { "application/json": { schema: convert(o.response, "output") } } }),
                 },
                 ...((o.params || o.query || o.body || o.headers) && {
                     "400": { description: "Validation failed" },
@@ -60,5 +59,29 @@ export function buildOpenAPI(routes: ResolvedRoute[], options: OpenAPIOptions): 
         (paths[openapiPath] ??= {})[route.method.toLowerCase()] = operation;
     }
 
-    return { openapi: "3.1.0", info: options.info, paths };
+    return {
+        openapi: "3.1.0",
+        info: options.info,
+        ...(options.servers && { servers: options.servers }),
+        paths,
+    };
+}
+
+const escapeHtml = (s: string) =>
+    s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
+
+/** An HTML page that renders the OpenAPI document with Scalar's API reference, loaded from a CDN. */
+export function docsPage(title: string, specUrl: string): string {
+    return `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${escapeHtml(title)}</title>
+  </head>
+  <body>
+    <script id="api-reference" data-url="${escapeHtml(specUrl)}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+  </body>
+</html>`;
 }
