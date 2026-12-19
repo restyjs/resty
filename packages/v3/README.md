@@ -3,7 +3,7 @@
 > Status: **release candidate**. Install it with `npm install @restyjs/core@next`. Version 2 stays on
 > `latest` (`@restyjs/core@2`) and is in maintenance mode. See [API.md](./API.md) for what is stable.
 >
-> Documentation: [restyjs.com](https://restyjs.com) (source in [packages/docs](../docs)).
+> Documentation: [restyjs.github.io/resty](https://restyjs.github.io/resty/) (source in [packages/docs](../docs)).
 
 Nest-style controllers, done the modern way:
 
