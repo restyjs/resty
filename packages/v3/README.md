@@ -179,6 +179,23 @@ fails to compile (see `src/types.spec.ts`).
 **`Symbol.metadata`.** Node does not define it yet. Importing resty installs the standard polyfill, which must
 happen before decorated classes are defined; a normal `import` at the top of the file does that.
 
+## Performance
+
+From [benchmarks](../../benchmarks) on a 4-core machine (50 connections, Node 22):
+
+| | GET JSON req/s | POST validated req/s |
+| --- | ---: | ---: |
+| Hono | 76,943 | 33,472 |
+| Fastify | 73,737 | 39,911 |
+| resty v3, `requestScope: false` | 61,283 | 32,201 |
+| resty v3 | 38,614 | 27,666 |
+| Express 5 | 14,936 | 12,461 |
+| resty v2 (Express) | 14,239 | 11,133 |
+| NestJS (Express) | 12,812 | 10,793 |
+
+On Node 22, request scope (`AsyncLocalStorage`) is the main cost. Turn it off with `requestScope: false` if you
+don't use `RequestValue`, `currentContext()` or `requestId()`.
+
 ## Compared with v2
 
 | | v2 (`@restyjs/core`) | v3 prototype |

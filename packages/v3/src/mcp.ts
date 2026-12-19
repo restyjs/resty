@@ -7,10 +7,11 @@
  * and legacy clients (2025-03-26 to 2025-11-25, `initialize` handshake) are
  * both served on the same endpoint. No sessions are minted.
  */
-import type { Hono, Context as HonoContext } from "hono";
+import type { Hono, Context as HonoContext, MiddlewareHandler } from "hono";
 import type { ResolvedRoute } from "./app";
 import { toJSONSchema, type JSONSchema, type JSONSchemaConverter } from "./json-schema";
 import type { McpToolOptions } from "./metadata";
+import { requestId } from "./request-scope";
 
 export const MODERN_VERSIONS = ["2026-07-28"] as const;
 export const LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"] as const;
@@ -192,7 +193,12 @@ const decodeHeader = (value: string | undefined): string | undefined => {
 type JsonRpcId = string | number | null;
 
 /** Registers the MCP endpoint on the Hono app. */
-export function mountMcp(hono: Hono, routes: ResolvedRoute[], options: McpOptions): Tool[] {
+export function mountMcp(
+    hono: Hono,
+    routes: ResolvedRoute[],
+    options: McpOptions,
+    wrap: (handler: MiddlewareHandler) => MiddlewareHandler = (h) => h,
+): Tool[] {
     const path = options.path ?? "/mcp";
     const tools = collectTools(routes, options.toJSONSchema);
     const byName = new Map(tools.map((t) => [t.name, t]));
@@ -207,7 +213,7 @@ export function mountMcp(hono: Hono, routes: ResolvedRoute[], options: McpOption
 
     hono.on(["GET", "DELETE"], path, (c) => c.body(null, 405, { Allow: "POST" }));
 
-    hono.post(path, async (c) => {
+    hono.post(path, wrap(async (c) => {
         const origin = c.req.header("origin");
         if (origin) {
             const allowed = options.allowedOrigins ?? [new URL(c.req.url).origin];
@@ -297,7 +303,7 @@ export function mountMcp(hono: Hono, routes: ResolvedRoute[], options: McpOption
                     const v = c.req.header(h);
                     if (v) headers.set(h, v);
                 }
-                const rid = c.get("requestId" as never) as string | undefined;
+                const rid = requestId();
                 if (rid) headers.set("x-request-id", rid);
 
                 const res = await hono.fetch(toRequest(tool, args as Record<string, unknown>, new URL(c.req.url), headers));
@@ -331,7 +337,7 @@ export function mountMcp(hono: Hono, routes: ResolvedRoute[], options: McpOption
             default:
                 return fail(c, id, ERR.methodNotFound, `Method not found: ${msg.method}`, modern ? 404 : 200);
         }
-    });
+    }));
 
     return tools;
 }

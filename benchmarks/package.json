@@ -1,0 +1,33 @@
+{
+    "name": "resty-benchmarks",
+    "private": true,
+    "version": "0.0.0",
+    "type": "module",
+    "description": "HTTP throughput and latency: resty v3 vs v2, Hono, Fastify, Express and NestJS",
+    "scripts": {
+        "bench": "tsx run.ts",
+        "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.legacy.json"
+    },
+    "dependencies": {
+        "@hono/node-server": "^2.1.13",
+        "@nestjs/common": "^12.7.3",
+        "@nestjs/core": "^12.7.3",
+        "@nestjs/platform-express": "^12.7.3",
+        "@restyjs/core": "workspace:*",
+        "@restyjs/v3": "workspace:*",
+        "autocannon": "^9.0.0",
+        "express": "^5.1.0",
+        "fastify": "^5.6.0",
+        "hono": "^5.0.3",
+        "reflect-metadata": "^0.2.2",
+        "rxjs": "^7.8.2",
+        "zod": "^4.1.0"
+    },
+    "devDependencies": {
+        "@types/autocannon": "^7.12.7",
+        "@types/express": "^5.0.0",
+        "@types/node": "^22.10.2",
+        "tsx": "^4.7.0",
+        "typescript": "^5.7.2"
+    }
+}

@@ -1,5 +1,43 @@
 import type { Context as HonoContext } from "hono";
-import { tryGetContext } from "hono/context-storage";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
+
+/** What resty keeps per request. The id is only created when something asks for it. */
+export interface RequestStore {
+    c: HonoContext;
+    /** Header carrying the request id, or undefined when request ids are off. */
+    idHeader?: string;
+    id?: string;
+}
+
+const storage = new AsyncLocalStorage<RequestStore>();
+
+/** Runs the rest of the request inside the request's async context. Used by resty's core middleware. */
+export function runInRequest<T>(store: RequestStore, fn: () => T): T {
+    return storage.run(store, fn);
+}
+
+/** The current request's store, if inside a request. */
+export function currentStore(): RequestStore | undefined {
+    return storage.getStore();
+}
+
+function tryGetContext(): HonoContext | undefined {
+    return storage.getStore()?.c;
+}
+
+const VALID_ID = /^[\w\-=]{1,255}$/;
+
+/** Gets or creates the id for a request store: a valid incoming header value, else a UUID. */
+export function idFor(store: RequestStore): string | undefined {
+    if (!store.idHeader) return undefined;
+    if (store.id === undefined) {
+        const incoming = store.c.req.header(store.idHeader);
+        // node:crypto's randomUUID is several times faster than the global crypto.randomUUID.
+        store.id = incoming && VALID_ID.test(incoming) ? incoming : randomUUID();
+    }
+    return store.id;
+}
 
 /**
  * A value that lives for one request, such as the current user or tenant.
@@ -53,7 +91,10 @@ export function currentContext(): HonoContext {
 /**
  * The current request's id: the incoming `X-Request-Id` when valid, otherwise
  * a new UUID. `undefined` when the app was created with `requestId: false`.
+ * The id is created on first use and then echoed in the response header.
  */
 export function requestId(): string | undefined {
-    return currentContext().get("requestId" as never) as string | undefined;
+    const store = storage.getStore();
+    if (!store) throw new Error("requestId() was called outside of a request");
+    return idFor(store);
 }

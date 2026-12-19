@@ -58,9 +58,9 @@ const api = createClient<typeof app>({
 
 describe("server-sent events", () => {
     it("streams each yielded value as a JSON data event", async () => {
-        const res = await app.request("/chat?prompt=hello%20there", { headers: { "x-tenant": "acme" } });
+        const res = await app.request("/chat?prompt=hello%20there", { headers: { "x-tenant": "acme", "x-request-id": "r-1" } });
         expect(res.headers.get("content-type")).toBe("text/event-stream; charset=utf-8");
-        expect(res.headers.get("x-request-id")).toBeTruthy();
+        expect(res.headers.get("x-request-id")).toBe("r-1");
         expect(await res.text()).toBe(
             'data: {"token":"hello","tenant":"acme"}\n\n' + 'data: {"token":"there","tenant":"acme"}\n\n',
         );

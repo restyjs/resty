@@ -1,6 +1,4 @@
 import { Hono, type Context as HonoContext, type MiddlewareHandler } from "hono";
-import { contextStorage } from "hono/context-storage";
-import { requestId } from "hono/request-id";
 import type { RouteContext } from "./context";
 import { Container, type Constructor, type Provider } from "./di";
 import { HttpError, ValidationError, type RequestPart, type ValidationIssue } from "./errors";
@@ -8,6 +6,7 @@ import { readMetadata, type HttpMethod, type RouteOptions } from "./metadata";
 import { buildOpenAPI, docsPage, type OpenAPIOptions } from "./openapi";
 import type { StandardSchemaV1 } from "./standard-schema";
 import { mountMcp, type McpOptions } from "./mcp";
+import { currentStore, idFor, runInRequest, type RequestStore } from "./request-scope";
 import { isAsyncGeneratorFunction, isAsyncIterable, sseResponse } from "./streaming";
 
 /**
@@ -32,6 +31,12 @@ export interface RestyOptions<C extends Controllers = Controllers> {
      * echoed in the response header and readable with `requestId()`. On by default.
      */
     requestId?: false | { headerName?: string };
+    /**
+     * Track each request in AsyncLocalStorage so `RequestValue`, `currentContext()`
+     * and `requestId()` work anywhere below a handler. On by default. Turning it off
+     * buys throughput on Node versions before 24, where AsyncLocalStorage is costly.
+     */
+    requestScope?: boolean;
     /**
      * Serve a Model Context Protocol endpoint so AI agents can call routes
      * marked with `mcp: true` as tools. Off unless set.
@@ -130,52 +135,93 @@ async function readBody(c: HonoContext): Promise<unknown> {
     return undefined;
 }
 
-async function buildContext(c: HonoContext, options: RouteOptions): Promise<RouteContext> {
-    const issues: ValidationIssue[] = [];
-    const headers: Record<string, string> = {};
-    c.req.raw.headers.forEach((value, key) => {
-        headers[key] = value;
+/** The handler context. Unvalidated parts are read lazily, so routes that don't use them pay nothing. */
+class Context implements RouteContext {
+    private _params?: unknown;
+    private _query?: unknown;
+    private _headers?: unknown;
+    private _set?: { status?: number; headers: Headers };
+    body: unknown;
+    readonly request: Request;
+
+    constructor(readonly c: HonoContext) {
+        this.request = c.req.raw;
+    }
+
+    get params(): Record<string, string> {
+        return (this._params ??= this.c.req.param()) as Record<string, string>;
+    }
+    set params(value: unknown) {
+        this._params = value;
+    }
+    get query(): Record<string, string | undefined> {
+        return (this._query ??= this.c.req.query()) as Record<string, string | undefined>;
+    }
+    set query(value: unknown) {
+        this._query = value;
+    }
+    get headers(): Record<string, string> {
+        return (this._headers ??= headersRecord(this.request.headers)) as Record<string, string>;
+    }
+    set headers(value: unknown) {
+        this._headers = value;
+    }
+    get set(): { status?: number; headers: Headers } {
+        return (this._set ??= { headers: new Headers() });
+    }
+    /** Whether a handler touched `set`, so the response needs its status or headers. */
+    get hasSet(): boolean {
+        return this._set !== undefined;
+    }
+}
+
+function headersRecord(headers: Headers): Record<string, string> {
+    const out: Record<string, string> = {};
+    headers.forEach((value, key) => {
+        out[key] = value;
     });
-    const [params, query, hdrs, body] = await Promise.all([
-        validate(options.params, c.req.param(), "params", issues),
-        validate(options.query, c.req.query(), "query", issues),
-        validate(options.headers, headers, "headers", issues),
-        readBody(c).then((raw) => validate(options.body, raw, "body", issues)),
-    ]);
+    return out;
+}
+
+async function buildContext(c: HonoContext, options: RouteOptions): Promise<Context> {
+    const ctx = new Context(c);
+    const needsBody = c.req.method !== "GET" && c.req.method !== "HEAD";
+    if (!options.params && !options.query && !options.headers && !options.body) {
+        if (needsBody) ctx.body = await readBody(c);
+        return ctx;
+    }
+    const issues: ValidationIssue[] = [];
+    if (options.params) ctx.params = await validate(options.params, c.req.param(), "params", issues);
+    if (options.query) ctx.query = await validate(options.query, c.req.query(), "query", issues);
+    if (options.headers) ctx.headers = await validate(options.headers, headersRecord(c.req.raw.headers), "headers", issues);
+    const raw = needsBody ? await readBody(c) : undefined;
+    ctx.body = options.body ? await validate(options.body, raw, "body", issues) : raw;
     if (issues.length > 0) throw new ValidationError(issues);
-    return {
-        params,
-        query,
-        headers: hdrs,
-        body,
-        request: c.req.raw,
-        c,
-        set: { headers: new Headers() },
-    } as RouteContext;
+    return ctx;
 }
 
 function toResponse(
     c: HonoContext,
     result: unknown,
-    ctx: RouteContext,
+    ctx: Context,
     options: RouteOptions,
     onError?: (error: unknown) => void,
 ): Response {
     if (result instanceof Response) return result;
-    const headers = ctx.set.headers;
+    const set = ctx.hasSet ? ctx.set : undefined;
     if (typeof result !== "string" && isAsyncIterable(result)) {
-        const sse = sseResponse(result, { status: ctx.set.status ?? options.status, headers, onError });
+        const sse = sseResponse(result, { status: set?.status ?? options.status, headers: set?.headers, onError });
         // newResponse keeps headers set by middleware, such as X-Request-Id.
         return c.newResponse(sse.body, sse);
     }
     let response: Response;
     if (result === undefined) {
-        response = c.body(null, (ctx.set.status ?? options.status ?? 204) as 204);
+        response = c.body(null, (set?.status ?? options.status ?? 204) as 204);
     } else {
-        const status = (ctx.set.status ?? options.status ?? 200) as 200;
+        const status = (set?.status ?? options.status ?? 200) as 200;
         response = typeof result === "string" ? c.text(result, status) : c.json(result as object, status);
     }
-    headers.forEach((value, key) => response.headers.set(key, value));
+    set?.headers.forEach((value, key) => response.headers.set(key, value));
     return response;
 }
 
@@ -187,41 +233,71 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
     const routes: ResolvedRoute[] = [];
 
     let closed = false;
-    hono.use(contextStorage());
-    if (options.requestId !== false) hono.use(requestId(options.requestId || {}));
-    hono.use(async (c, next) => {
-        if (closed) return c.json({ error: "Service Unavailable" }, 503);
-        await next();
-    });
-    for (const mw of options.middleware ?? []) hono.use(mw);
+    const ridHeader = options.requestId === false ? undefined : (options.requestId?.headerName ?? "X-Request-Id");
+    const scoped = options.requestScope !== false;
+
+    /**
+     * Resty's per-request core: the request's async context and request id echo.
+     * Kept synchronous on the common path, since every extra async frame shows up in throughput.
+     */
+    const core = <R>(c: HonoContext, next: () => Promise<R>): Promise<R> => {
+        if (!scoped) return next();
+        const store: RequestStore = { c, idHeader: ridHeader };
+        if (!ridHeader || c.req.header(ridHeader) === undefined) return runInRequest(store, next);
+        // The client sent an id: echo it (or its replacement) on whatever response comes back.
+        return runInRequest(store, next).then((result) => {
+            const res = result instanceof Response ? result : c.res;
+            res.headers.set(ridHeader, idFor(store)!);
+            return result;
+        });
+    };
 
     const entries: [string, Constructor][] = Array.isArray(options.controllers)
         ? options.controllers.map((c) => [c.name, c])
         : Object.entries(options.controllers);
-
-    for (const [key, controller] of entries) {
+    const metas = entries.map(([key, controller]) => {
         const meta = readMetadata(controller);
-        if (!meta.controller) {
-            throw new TypeError(`${controller.name} is missing the @Controller() decorator`);
-        }
+        if (!meta.controller) throw new TypeError(`${controller.name} is missing the @Controller() decorator`);
+        return { key, controller, meta, controllerDef: meta.controller };
+    });
+
+    // With no middleware anywhere, the core runs inside each route handler instead of as Hono
+    // middleware. Hono then skips its middleware chain entirely: roughly 20% more throughput.
+    const hasMiddleware =
+        (options.middleware?.length ?? 0) > 0 ||
+        metas.some(({ meta }) => meta.classMiddleware.length > 0 || meta.routes.some((r) => meta.methodMiddleware(r.handler).length > 0));
+    const wrap = (h: MiddlewareHandler): MiddlewareHandler =>
+        hasMiddleware ? h : (c, next) => core(c, () => Promise.resolve(h(c, next)));
+    if (hasMiddleware) hono.use((c, next) => core(c, next));
+    for (const mw of options.middleware ?? []) hono.use(mw);
+
+    for (const { key, controller, meta, controllerDef } of metas) {
         const instance = container.resolve(controller) as Record<string | symbol, (ctx: RouteContext) => unknown>;
 
         for (const route of meta.routes) {
-            const path = joinPath(meta.controller.prefix, route.path);
+            const path = joinPath(controllerDef.prefix, route.path);
             const middleware = [...meta.classMiddleware, ...meta.methodMiddleware(route.handler)];
-            const tags = route.options.tags ?? meta.controller.tags;
+            const tags = route.options.tags ?? controllerDef.tags;
             const options = { ...route.options, tags };
             const streaming = isAsyncGeneratorFunction(instance[route.handler]);
             routes.push({ method: route.method, path, key, controller, handler: route.handler, options, streaming });
 
+            const simple =
+                !options.params && !options.query && !options.headers && !options.body &&
+                (route.method === "GET" || route.method === "HEAD");
             const handler: MiddlewareHandler = async (c) => {
-                const ctx = await buildContext(c, options);
-                const result = await instance[route.handler](ctx);
+                // GET routes without schemas skip validation and body parsing entirely.
+                const ctx = simple ? new Context(c) : await buildContext(c, options);
+                let result = instance[route.handler](ctx);
+                if (result instanceof Promise) result = await result;
+                // An id created while handling (by requestId() or a logger) is echoed back to the client.
+                const store = currentStore();
+                if (store?.id !== undefined && ridHeader) c.header(ridHeader, store.id);
                 return toResponse(c, result, ctx, options, (error) => appOptions.onError?.(error, c));
             };
             // Hono's overloads cannot type a spread of middleware, so register the chain via a plain signature.
             const on = hono.on.bind(hono) as (method: string, path: string, ...handlers: MiddlewareHandler[]) => unknown;
-            on(route.method, path, ...middleware, handler);
+            on(route.method, path, ...middleware, wrap(handler));
         }
     }
 
@@ -236,7 +312,7 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
         return c.json({ error: "Internal Server Error" }, 500);
     });
 
-    if (options.mcp) mountMcp(hono, routes, { toJSONSchema: options.openapi?.toJSONSchema, ...options.mcp });
+    if (options.mcp) mountMcp(hono, routes, { toJSONSchema: options.openapi?.toJSONSchema, ...options.mcp }, wrap);
 
     hono.notFound((c) => c.json({ error: "Not Found" }, 404));
 
@@ -262,19 +338,23 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
     };
 
     let initializing: Promise<void> | undefined;
-    const init = () => (initializing ??= container.init());
+    let ready = false;
+    const init = () =>
+        (initializing ??= container.init().then(() => {
+            ready = true;
+        }));
     const close = async () => {
         closed = true;
         await initializing?.catch(() => undefined);
         await container.destroy();
     };
 
+    const unavailable = () => Response.json({ error: "Service Unavailable" }, { status: 503 });
     return {
-        fetch: async (request) => {
-            await init();
-            return hono.fetch(request);
-        },
+        fetch: (request) =>
+            closed ? unavailable() : ready ? hono.fetch(request) : init().then(() => hono.fetch(request)),
         request: async (input, reqInit) => {
+            if (closed) return unavailable();
             await init();
             return hono.request(input, reqInit);
         },
