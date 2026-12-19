@@ -268,6 +268,24 @@ resty({ controllers: { chat: ChatController }, websocket: upgradeWebSocket });
   takes the message schema's input and which you `for await` to receive `send` messages. Browsers can't set
   headers on a WebSocket, so authenticate with a cookie or query parameter.
 
+## Limits and security defaults
+
+Request bodies are capped at 1 MiB by default. A larger body gets `413 {"error":"Payload Too Large","limit":...}`,
+whether it declares a `Content-Length` or streams without one. Raise or lift the cap per app or per route:
+
+```ts
+resty({ controllers, bodyLimit: 5 * 1024 * 1024 }); // or false for no cap
+@Post("/upload", { bodyLimit: 50 * 1024 * 1024 })
+```
+
+The MCP endpoint has its own `mcp: { bodyLimit }` (default 1 MiB). Streaming tools stop after `maxItems` (100)
+or `maxDurationMs` (30 s) and say so in their result.
+
+The `/docs` page loads a pinned version of the Scalar API reference with a Subresource Integrity hash, so a
+changed CDN file is refused by the browser. To self-host it, pass `openapi: { docsScript: { src, integrity } }`.
+
+For request timeouts, use Hono's middleware: `middleware: [timeout(10_000)]` from `hono/timeout`.
+
 ## Tracing (OpenTelemetry)
 
 ```ts

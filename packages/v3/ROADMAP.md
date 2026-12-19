@@ -26,7 +26,18 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 - [x] OpenTelemetry tracing: `otel()` server spans named by route, with W3C trace context ([#483](https://github.com/restyjs/resty/pull/483))
 - [x] Benchmarks in CI on Node 22 and 24, failing on regressions relative to Hono ([#484](https://github.com/restyjs/resty/pull/484))
 - [x] MCP: streaming routes as tools with progress notifications, cacheable `tools/list`, `_meta` trace context ([#485](https://github.com/restyjs/resty/pull/485))
-- [x] Typed WebSockets: `@Ws()` routes with validated messages both ways and a typed client socket
+- [x] Typed WebSockets: `@Ws()` routes with validated messages both ways and a typed client socket ([#486](https://github.com/restyjs/resty/pull/486))
+
+## Production grade (in progress)
+
+Goal: nothing in v3 should be a prototype shortcut. Each item is its own PR.
+
+- [x] Limits: 1 MiB default body cap per app and route, MCP body cap, SRI-pinned docs script
+- [ ] Security review of the whole package, plus the repo's Dependabot alerts
+- [ ] Error format: RFC 9457 problem details as an option, consistent across validation, guards and limits
+- [ ] Public API audit: what is exported, what is stable, a versioning policy
+- [ ] Runtime tests on Bun and Deno in CI
+- [ ] A real-world example: database, auth, deploy
 
 ## Next
 

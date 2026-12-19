@@ -6,6 +6,7 @@ import { readMetadata, type HttpMethod, type RouteOptions } from "./metadata";
 import { buildOpenAPI, docsPage, type OpenAPIOptions } from "./openapi";
 import type { StandardSchemaV1 } from "./standard-schema";
 import { mountMcp, type McpOptions } from "./mcp";
+import { limitBody } from "./body-limit";
 import { currentStore, idFor, runInRequest, type RequestStore } from "./request-scope";
 import { isAsyncGeneratorFunction, isAsyncIterable, sseResponse } from "./streaming";
 import type { UpgradeWebSocket } from "hono/ws";
@@ -27,7 +28,12 @@ export interface RestyOptions<C extends Controllers = Controllers> {
      * Serve an OpenAPI document at `path` (default `/openapi.json`), and an
      * interactive API reference at `docs` (default `/docs`; `false` turns it off).
      */
-    openapi?: OpenAPIOptions & { path?: string; docs?: string | false };
+    openapi?: OpenAPIOptions & {
+        path?: string;
+        docs?: string | false;
+        /** Serve the reference UI's script from elsewhere, e.g. your own host. Defaults to a pinned, SRI-checked CDN copy. */
+        docsScript?: { src: string; integrity?: string };
+    };
     /**
      * Gives every request an id (from a valid incoming `X-Request-Id`, else a new UUID),
      * echoed in the response header and readable with `requestId()`. On by default.
@@ -44,6 +50,11 @@ export interface RestyOptions<C extends Controllers = Controllers> {
      * marked with `mcp: true` as tools. Off unless set.
      */
     mcp?: McpOptions;
+    /**
+     * Largest request body accepted, in bytes. Bigger bodies get 413 before they are read.
+     * Default 1 MiB; raise it per route with the `bodyLimit` route option, or `false` to turn it off.
+     */
+    bodyLimit?: number | false;
     /**
      * Your runtime's WebSocket upgrade helper, needed for `@Ws()` routes:
      * `upgradeWebSocket` from `@hono/node-server`, `hono/bun`, `hono/deno` or `hono/cloudflare-workers`.
@@ -131,9 +142,10 @@ async function validate(
     return result.value;
 }
 
-async function readBody(c: HonoContext): Promise<unknown> {
+async function readBody(c: HonoContext, limit?: number | false): Promise<unknown> {
     const method = c.req.method;
     if (method === "GET" || method === "HEAD") return undefined;
+    limitBody(c, limit);
     const type = c.req.header("content-type") ?? "";
     if (type.includes("application/json")) {
         const text = await c.req.text();
@@ -203,14 +215,14 @@ async function buildContext(c: HonoContext, options: RouteOptions): Promise<Cont
     const ctx = new Context(c);
     const needsBody = c.req.method !== "GET" && c.req.method !== "HEAD";
     if (!options.params && !options.query && !options.headers && !options.body) {
-        if (needsBody) ctx.body = await readBody(c);
+        if (needsBody) ctx.body = await readBody(c, options.bodyLimit);
         return ctx;
     }
     const issues: ValidationIssue[] = [];
     if (options.params) ctx.params = await validate(options.params, c.req.param(), "params", issues);
     if (options.query) ctx.query = await validate(options.query, c.req.query(), "query", issues);
     if (options.headers) ctx.headers = await validate(options.headers, headersRecord(c.req.raw.headers), "headers", issues);
-    const raw = needsBody ? await readBody(c) : undefined;
+    const raw = needsBody ? await readBody(c, options.bodyLimit) : undefined;
     ctx.body = options.body ? await validate(options.body, raw, "body", issues) : raw;
     if (issues.length > 0) throw new ValidationError(issues);
     return ctx;
@@ -294,7 +306,7 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
             const path = joinPath(controllerDef.prefix, route.path);
             const middleware = [...meta.classMiddleware, ...meta.methodMiddleware(route.handler)];
             const tags = route.options.tags ?? controllerDef.tags;
-            const options = { ...route.options, tags };
+            const options = { ...route.options, tags, bodyLimit: route.options.bodyLimit ?? appOptions.bodyLimit ?? 1_048_576 };
             const streaming = isAsyncGeneratorFunction(instance[route.handler]);
             routes.push({
                 method: route.method,
@@ -367,7 +379,7 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
         hono.get(specPath, (c) => c.json(doc));
         const docsPath = options.openapi.docs ?? "/docs";
         if (docsPath !== false) {
-            const html = docsPage(options.openapi.info.title, specPath);
+            const html = docsPage(options.openapi.info.title, specPath, options.openapi.docsScript);
             hono.get(docsPath, (c) => c.html(html));
         }
     }
