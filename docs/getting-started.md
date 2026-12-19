@@ -7,19 +7,19 @@ You need Node.js 22 or later.
 **npm**
 
 ```sh
-npm create @restyjs@next my-api
+npm create @restyjs my-api
 ```
 
 **pnpm**
 
 ```sh
-pnpm create @restyjs@next my-api
+pnpm create @restyjs my-api
 ```
 
 **bun**
 
 ```sh
-bun create @restyjs@next my-api
+bun create @restyjs my-api
 ```
 
 
@@ -38,7 +38,7 @@ through the typed client. See [the starter walkthrough](examples/starter.md).
 ## Add Resty to an existing project
 
 ```sh
-npm install @restyjs/core@next hono zod
+npm install @restyjs/core hono zod
 npm install -D typescript tsx @hono/node-server
 ```
 

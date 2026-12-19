@@ -149,7 +149,7 @@ const sections = [
       <div class="install">
         <pre data-language="bash"><code><span class="prompt">$ </span>{INSTALL}</code></pre>
         <p class="install-note">
-          Version 3 is a release candidate on <code>@restyjs/core@next</code>. Needs Node 22 or later, or Bun or Deno.
+          Needs Node 22 or later, or Bun or Deno.
           Version 2 is <a class="u" href={url('/docs/v2')}>in maintenance mode</a>.
         </p>
       </div>
@@ -256,7 +256,7 @@ const sections = [
       </section>
 
       <section id="release" class="sec" aria-labelledby="h-release">
-        <p class="rel-meta"><span class="stamp">v{release.version}</span> <span class="annot">@restyjs/core@next</span></p>
+        <p class="rel-meta"><span class="stamp">v{release.version}</span> <span class="annot">@restyjs/core</span></p>
         <h2 id="h-release" class="head">What's new. <span class="then" set:html={inline(lead ?? '')} /></h2>
         {more && <p class="rel-more" set:html={inline(more)} />}
         <p class="rel-actions">

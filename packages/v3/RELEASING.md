@@ -2,7 +2,7 @@
 
 The v3 workspace package (`@restyjs/v3`) is published as **`@restyjs/core` 3.x**. The starter (`packages/create-resty`) is published as **`@restyjs/create`**. `scripts/release-v3.mjs` stages both packages under `.release/` with their public names. The [Release v3](../../.github/workflows/release-v3.yml) workflow builds them, tests them and publishes them.
 
-Pre-releases such as `3.0.0-rc.1` go to the `next` dist-tag, and `latest` keeps pointing at v2 until 3.0.0.
+Pre-releases such as `3.0.0-rc.1` go to the `next` dist-tag. Stable versions go to `latest`; v2 stays installable as `@restyjs/core@2`.
 
 ## How publishing is authenticated
 
@@ -53,3 +53,26 @@ Trusted publishing can only be configured for a package that already exists on n
     ```
 
 If a version is already on npm, the script skips that package. So if a release fails partway through, re-running it with the same version publishes only what is missing.
+
+## After 3.0.0: deprecate the v2 plugins
+
+The v2 plugin packages have no v3 versions: everything moved into `@restyjs/core`. Some of them were published as
+3.0.0 during the 2026-01 v2 refresh, which makes them look like they belong with Resty 3, so mark them deprecated.
+Installs keep working; npm only prints the message. Run this once, logged in as an owner (`npm login`):
+
+```sh
+npm deprecate "@restyjs/jwt@*" "Resty v2 plugin, security fixes only. In Resty 3 use the jwt() guard in @restyjs/core: https://restyjs.github.io/docs/migration"
+npm deprecate "@restyjs/argon2@*" "Resty v2 plugin, security fixes only. In Resty 3 use @restyjs/core/password: https://restyjs.github.io/docs/migration"
+npm deprecate "@restyjs/config@*" "Resty v2 plugin, security fixes only. In Resty 3 use loadEnv() in @restyjs/core: https://restyjs.github.io/docs/migration"
+npm deprecate "@restyjs/cache@*" "Resty v2 plugin, security fixes only. In Resty 3 use cache() in @restyjs/core: https://restyjs.github.io/docs/migration"
+npm deprecate "@restyjs/rate-limit@*" "Resty v2 plugin, security fixes only. In Resty 3 use rateLimit() in @restyjs/core: https://restyjs.github.io/docs/migration"
+npm deprecate "@restyjs/validation@*" "Resty v2 plugin, security fixes only. In Resty 3 use route schemas in @restyjs/core: https://restyjs.github.io/docs/migration"
+npm deprecate "@restyjs/openapi@*" "Resty v2 plugin, security fixes only. In Resty 3 use the built-in OpenAPI in @restyjs/core: https://restyjs.github.io/docs/migration"
+npm deprecate "@restyjs/postman@*" "Resty v2 plugin, security fixes only. In Resty 3 use @restyjs/core's /openapi.json, which Postman imports: https://restyjs.github.io/docs/migration"
+npm deprecate "@restyjs/testing@*" "Resty v2 plugin, security fixes only. In Resty 3 use @restyjs/core/testing: https://restyjs.github.io/docs/migration"
+npm deprecate "@restyjs/prisma@*" "Resty v2 plugin, security fixes only. In Resty 3 use a service with onInit/onDestroy in @restyjs/core: https://restyjs.github.io/docs/migration"
+npm deprecate "@restyjs/typeorm@*" "Resty v2 plugin, security fixes only. In Resty 3 use a service with onInit/onDestroy in @restyjs/core: https://restyjs.github.io/docs/migration"
+npm deprecate "@restyjs/cli@*" "Resty v2 plugin, security fixes only. In Resty 3 use npm create @restyjs: https://restyjs.github.io/docs/migration"
+```
+
+`npm deprecate "<pkg>@*" ""` undoes it. Do not deprecate `@restyjs/core`: its v2 line stays installable as `@restyjs/core@2`.

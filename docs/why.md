@@ -53,6 +53,6 @@ controllers, services and tests that read like a Nest app without its decorators
 
 ## Status
 
-Version 3 is a release candidate, published as `@restyjs/core@next`. Its [stable APIs](api/README.md) only change in a
+Version 3 is stable, published as `@restyjs/core`. Its [stable APIs](api/README.md) only change in a
 major release; experimental ones (MCP, WebSockets, `otel()`, `documented()`) can still move in a minor release.
 Version 2, the Express-based framework, is in maintenance mode. See the [migration guide](migration.md).

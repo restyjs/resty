@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.0.0
+
+Resty.js 3.0 is stable and on npm's `latest` tag: `npm install @restyjs/core hono zod`, or `npm create @restyjs my-api`.
+Nothing changed in the code since 3.0.0-rc.3. The [stable APIs](./API.md) now follow semantic versioning; the
+experimental ones are marked and listed there. Version 2 stays installable as `@restyjs/core@2` and gets security
+fixes only. To move a v2 app, see [MIGRATION.md](./MIGRATION.md).
+
+What 3.0 is, across the release candidates:
+
+- Controllers with standard TC39 decorators, no `reflect-metadata`, and `inject()` dependency injection with
+  lifecycle hooks, request-scoped values and test overrides.
+- Built on Hono 5. Node 22 and 24, Bun, Deno and Cloudflare Workers run the same smoke test in CI.
+- One Standard Schema (Zod, Valibot, ArkType) per route validates the request, types the handler, and generates
+  OpenAPI 3.1, an API reference page, a typed client and MCP tools for AI agents.
+- Production pieces built in: bearer, API key and JWT guards, rate limiting, body limits, RFC 9457 errors,
+  password hashing, `loadEnv()`, SSE, WebSockets, OpenTelemetry tracing, caching and graceful shutdown.
+- A testing kit, a project starter, and a real-world example with Postgres, JWT login and Docker.
+- Published with npm provenance from GitHub Actions.
+
 ## 3.0.0-rc.3
 
 The last release candidate before 3.0.0: an API review before the freeze, and Cloudflare Workers in CI.

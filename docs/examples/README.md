@@ -2,7 +2,7 @@
 
 | Example | What it shows |
 | --- | --- |
-| [Starter: notes API](starter.md) | What `npm create @restyjs@next` gives you: a guarded CRUD API with docs, MCP tools and tests |
+| [Starter: notes API](starter.md) | What `npm create @restyjs` gives you: a guarded CRUD API with docs, MCP tools and tests |
 | [Todos](todos.md) | Every feature in one small app: validation, DI, guards, rate limits, OpenAPI, MCP and a typed client script |
 | [Bookmarks](bookmarks.md) | A production-shaped service: Postgres with Drizzle, password login and JWTs, per-user data, Docker, health checks |
 

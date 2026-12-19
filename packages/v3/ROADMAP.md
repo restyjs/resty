@@ -47,9 +47,9 @@ Goal: nothing in v3 should be a prototype shortcut. Each item is its own PR.
 - [x] API review before the freeze: renames, `hono` as a peer, `app.openapi()` defaults ([#505](https://github.com/restyjs/resty/pull/505))
 - [x] Cloudflare Workers smoke test in workerd ([#506](https://github.com/restyjs/resty/pull/506))
 - [x] Security policy for 3.x ([#507](https://github.com/restyjs/resty/pull/507))
-- [ ] 3.0.0-rc.3, verified from npm
-- [ ] Docs lead with v3 (root README, package status lines)
-- [ ] 3.0.0 on `latest`; v2 stays installable as `@restyjs/core@2`, and the v2-only plugin packages are deprecated
+- [x] 3.0.0-rc.3, verified from npm
+- [x] Docs lead with v3 (root README, package status lines) ([#508](https://github.com/restyjs/resty/pull/508))
+- [x] 3.0.0 on `latest`; v2 stays installable as `@restyjs/core@2`, and the v2-only plugin packages are deprecated
 
 ## Ideas to evaluate
 
