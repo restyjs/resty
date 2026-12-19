@@ -95,6 +95,12 @@ class Database implements OnInit, OnDestroy {
 process.on("SIGTERM", () => app.close());          // later requests get 503 while hooks run
 ```
 
+`inject()` also works during a request, outside any class, so guards and middleware can use your services:
+
+```ts
+const auth = bearer({ verify: (token) => inject(Sessions).find(token) });
+```
+
 Request-scoped values let middleware hand things to services without threading them through every call:
 
 ```ts

@@ -1,0 +1,38 @@
+name: Example deploy
+
+# Builds the bookmarks example's Docker image and runs it against real Postgres 17
+# with docker compose, the way it would be deployed.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [master]
+    paths:
+      - "examples/v3-bookmarks/**"
+      - "packages/v3/src/**"
+      - ".github/workflows/example.yml"
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/v3-bookmarks
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start Postgres and the API
+        run: docker compose up --build --wait --wait-timeout 180
+
+      - name: Smoke test
+        run: ./scripts/smoke.sh http://localhost:3000
+
+      - name: Graceful shutdown
+        run: |
+          docker compose stop -t 15 api
+          docker compose logs api
+          docker compose logs api | grep -q "SIGTERM received, shutting down"
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$(docker compose ps -aq api)")" = 0
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs

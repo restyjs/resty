@@ -294,7 +294,7 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
      */
     const core = <R>(c: HonoContext, next: () => Promise<R>): Promise<R> => {
         if (!scoped) return next();
-        const store: RequestStore = { c, idHeader: ridHeader };
+        const store: RequestStore = { c, container, idHeader: ridHeader };
         if (!ridHeader || c.req.header(ridHeader) === undefined) return runInRequest(store, next);
         // The client sent an id: echo it (or its replacement) on whatever response comes back.
         return runInRequest(store, next).then((result) => {

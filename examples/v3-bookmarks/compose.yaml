@@ -1,0 +1,32 @@
+# Postgres and the API together: `docker compose up --build`, then open http://localhost:3000/docs.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: bookmarks
+      POSTGRES_PASSWORD: bookmarks
+      POSTGRES_DB: bookmarks
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bookmarks"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: ../..
+      dockerfile: examples/v3-bookmarks/Dockerfile
+    environment:
+      DATABASE_URL: postgres://bookmarks:bookmarks@db:5432/bookmarks
+      # Generate your own: openssl rand -base64 48
+      JWT_SECRET: ${JWT_SECRET:-compose-only-secret-replace-before-deploying-0123456789}
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db:

@@ -20,7 +20,7 @@
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "turbo run build && changeset publish",
-    "prepare": "husky"
+    "prepare": "husky || true"
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.1",

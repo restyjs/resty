@@ -1,3 +1,4 @@
+import { currentStore } from "./request-scope";
 /** A key for a dependency that is not a class, such as a config object. */
 export class InjectionToken<T> {
     declare readonly __type?: T;
@@ -110,20 +111,26 @@ export class Container {
 }
 
 /**
- * Gets a dependency from the container that is building the current class.
+ * Gets a dependency from the container that is building the current class or,
+ * during a request, from the app's container. The second makes it work in
+ * middleware and guard callbacks defined outside any class.
  *
  * ```ts
  * class TodoController {
  *   private todos = inject(TodoService);
  * }
+ *
+ * const auth = bearer({ verify: (token) => inject(Sessions).find(token) });
  * ```
  */
 export function inject<T>(token: Token<T>): T {
-    if (!active) {
+    const container = active ?? currentStore()?.container;
+    if (!container) {
         throw new Error(
             `inject(${name(token)}) was called outside of resty's container. ` +
-                "Call it in a field initializer or constructor of a class that resty creates.",
+                "Call it in a field initializer or constructor of a class that resty creates, " +
+                "or during a request (this needs requestScope, which is on by default).",
         );
     }
-    return active.resolve(token);
+    return container.resolve(token);
 }
