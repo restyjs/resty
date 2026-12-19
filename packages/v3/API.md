@@ -26,7 +26,8 @@ v3 follows [Semantic Versioning](https://semver.org) from its first stable relea
 | Node.js | 22 and 24 (active and maintenance LTS) | build, benchmarks, smoke test |
 | Bun | latest 1.x | smoke test |
 | Deno | 2.x | smoke test |
-| Cloudflare Workers and other fetch runtimes | current | not yet |
+| Cloudflare Workers | current, with `nodejs_compat` | smoke test in workerd |
+| Other fetch runtimes | current | not yet |
 
 Dropping a Node version happens only in a major release, and only after it reaches end of life.
 `hono` ^5 is a peer of the package; a new Hono major is a new resty major.

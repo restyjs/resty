@@ -41,13 +41,15 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "clean": "rm -rf .turbo node_modules dist",
-    "test:runtime": "tsx runtime/smoke.ts"
+    "test:runtime": "tsx runtime/smoke.ts",
+    "test:workers": "tsx runtime/workers.ts"
   },
   "engines": {
     "node": ">=22.0.0"
   },
   "devDependencies": {
     "@hono/bun": "^1.0.2",
+    "@hono/cloudflare-workers": "^1.0.1",
     "@hono/deno": "^1.0.5",
     "@hono/node-server": "^2.1.13",
     "@opentelemetry/api": "^1.10.0",
@@ -56,13 +58,15 @@
     "@opentelemetry/sdk-trace": "^3.2.0",
     "@types/node": "^22.20.8",
     "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "hono": "^5.0.3",
+    "miniflare": "^4.20260730.0",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
     "valibot": "^1.6.0",
     "vitest": "^4.1.12",
     "ws": "^8.23.4",
-    "zod": "^4.6.7",
-    "hono": "^5.0.3"
+    "zod": "^4.6.7"
   },
   "keywords": [
     "resty",
@@ -72,8 +76,8 @@
     "openapi"
   ],
   "peerDependencies": {
-    "hono": "^5.0.3",
-    "@opentelemetry/api": "^1.9.0"
+    "@opentelemetry/api": "^1.9.0",
+    "hono": "^5.0.3"
   },
   "peerDependenciesMeta": {
     "@opentelemetry/api": {

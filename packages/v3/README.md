@@ -65,7 +65,8 @@ versioning policy, and which APIs are stable or experimental.
 
 `app.fetch` is a standard `(Request) => Response` handler. Every pull request runs
 [runtime/smoke.ts](./runtime/smoke.ts) on Node 22, Node 24, Bun and Deno against a real server: decorators compiled
-by each runtime, guards, validation, body limits, SSE, MCP, WebSockets and the typed client.
+by each runtime, guards, validation, body limits, SSE, MCP, WebSockets and the typed client. The same checks run on
+Cloudflare Workers in workerd through Miniflare ([runtime/workers.ts](./runtime/workers.ts)).
 
 ```ts
 // Node
@@ -78,14 +79,14 @@ Bun.serve({ port: 3000, fetch: app.fetch, websocket });
 // Deno (WebSockets: upgradeWebSocket from @hono/deno)
 Deno.serve({ port: 3000 }, app.fetch);
 
-// Cloudflare Workers
+// Cloudflare Workers (nodejs_compat; WebSockets: upgradeWebSocket from @hono/cloudflare-workers)
 export default { fetch: app.fetch };
 ```
 
 Node can strip TypeScript types but can't compile decorators, so run TypeScript sources with `tsx`, or build first.
 Bun and Deno compile standard decorators themselves. Vitest 3 and 4 work out of the box; Vitest 5 runs on Vite 8,
 whose compiler (Oxc) only supports TypeScript's legacy decorators so far, so stay on Vitest 4 until that changes. Run the smoke test locally with `pnpm test:runtime`,
-`bun runtime/smoke.ts` or `deno run -A runtime/smoke.ts` after `pnpm build`.
+`bun runtime/smoke.ts`, `deno run -A runtime/smoke.ts` or `pnpm test:workers` after `pnpm build`.
 
 ## Lifecycle and request scope
 

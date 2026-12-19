@@ -9,4 +9,7 @@ export default defineConfig({
     sourcemap: true,
     clean: true,
     target: "es2022",
+    // Keep "node:async_hooks" as written: bundlers for Workers and other edge runtimes only
+    // recognise built-in modules by the node: prefix.
+    removeNodeProtocol: false,
 });
