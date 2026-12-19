@@ -109,7 +109,12 @@ describe("@Ws()", () => {
     });
 
     it("runs middleware and validation on the upgrade, and refuses plain GETs", async () => {
-        const anon = createClient<typeof app>({ baseUrl: base, manifest: app.manifest() }).chat.join({ params: { room: "r3" } });
+        const anon = createClient<typeof app>({
+            baseUrl: base,
+            manifest: app.manifest(),
+            // Node 20 has no global WebSocket.
+            webSocket: (url) => new NodeWebSocket(url) as unknown as WebSocket,
+        }).chat.join({ params: { room: "r3" } });
         await expect(anon.opened).rejects.toThrow();
         expect((await fetch(`${base}/chat/rooms/r3`, { headers: { "x-api-key": "secret" } })).status).toBe(426);
         expect(app.manifest().chat!.join).toEqual({ method: "GET", path: "/chat/rooms/:room", ws: true });
