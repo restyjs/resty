@@ -3,12 +3,22 @@
         "target": "ES2022",
         "module": "ESNext",
         "moduleResolution": "bundler",
-        "lib": ["ES2022", "ESNext.Decorators", "DOM"],
-        "types": ["node"],
+        "lib": [
+            "ES2022",
+            "ESNext.Decorators",
+            "DOM"
+        ],
+        "types": [
+            "node"
+        ],
         "strict": true,
         "skipLibCheck": true,
         "isolatedModules": true,
-        "noEmit": true
+        "noEmit": true,
+        "resolveJsonModule": true
     },
-    "include": ["src"]
+    "include": [
+        "src",
+        "scripts"
+    ]
 }

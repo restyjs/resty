@@ -51,7 +51,8 @@ export class TodoController {
 }
 
 export const app = resty({
-    controllers: [TodoController],
+    // Record form: the keys name the controllers on the typed client (`api.todos`).
+    controllers: { todos: TodoController },
     middleware: [logger(), cors()],
     openapi: {
         info: { title: "Todos", version: "1.0.0" },

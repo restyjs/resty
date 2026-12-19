@@ -15,6 +15,8 @@ Nest-style controllers, done the modern way:
 - **DI without reflection.** `inject(Service)` in a field initializer. Swap anything in tests with `providers`.
 - **OpenAPI 3.1 from the same schemas.**
 - **All Hono middleware works** via `@Use()` or the app's `middleware` list.
+- **Typed client.** `createClient<typeof app>()` mirrors your controllers. Inputs and return types come straight
+  from the handlers, with no codegen step for types.
 
 ```ts
 import { Controller, Get, Post, inject, resty, type Ctx } from "@restyjs/v3";
@@ -41,6 +43,36 @@ class TodoController {
 const app = resty({ controllers: [TodoController] });
 export default { fetch: app.fetch }; // Bun, Workers; or serve(app) from @hono/node-server
 ```
+
+## Typed client
+
+Pass the controllers as a record, so the keys name them on the client:
+
+```ts
+// server
+export const app = resty({ controllers: { todos: TodoController } });
+```
+
+```ts
+// client: only types come from the server code
+import { createClient, ClientError } from "@restyjs/v3/client";
+import type { app } from "../server/app";
+import manifest from "./manifest.gen.json"; // app.manifest(), written at build time
+
+const api = createClient<typeof app>({ baseUrl: "https://api.example.com", manifest });
+
+const todo = await api.todos.get({ params: { id: 1 } }); // { id: number; title: string; ... }
+await api.todos.create({ body: { title: "" } });         // throws ClientError(400) with the issues
+```
+
+- **Inputs** are typed from each route's schemas. Parts whose fields are all optional can be left out, and
+  `z.coerce` fields take the coerced type (`id: number`).
+- **Outputs** are the handler's return type as JSON (`Date` becomes `string`). A route returning nothing
+  resolves to `undefined`.
+- **Errors**: any non-2xx response throws `ClientError` with `status` and the parsed `body`.
+- **The manifest** (`app.manifest()`) maps each `controller.method` to its HTTP method and path. Types can't
+  carry decorator paths, so the client needs this small JSON at runtime.
+- **Pass `fetch`** to point the client at `app.fetch` in tests, with no server.
 
 See [examples/v3-todos](../../examples/v3-todos) for a runnable CRUD API.
 
@@ -73,7 +105,8 @@ happen before decorated classes are defined; a normal `import` at the top of the
 
 ## Not done yet
 
-- A typed client generated from controllers (the next big differentiator to test).
+- Client caveat: every public method of a controller shows up on the client type, because decorators can't
+  change types. Calling one that isn't a route throws a clear error.
 - Request-scoped providers (today every provider is an app-wide singleton).
 - Porting the v2 plugin packages (jwt, rate-limit, cache): most map to existing Hono middleware.
 - Benchmarks against v2, NestJS and plain Hono.

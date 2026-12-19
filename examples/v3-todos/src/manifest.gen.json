@@ -1,0 +1,24 @@
+{
+  "todos": {
+    "list": {
+      "method": "GET",
+      "path": "/todos"
+    },
+    "get": {
+      "method": "GET",
+      "path": "/todos/:id"
+    },
+    "create": {
+      "method": "POST",
+      "path": "/todos"
+    },
+    "update": {
+      "method": "PATCH",
+      "path": "/todos/:id"
+    },
+    "remove": {
+      "method": "DELETE",
+      "path": "/todos/:id"
+    }
+  }
+}

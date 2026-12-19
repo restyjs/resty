@@ -2,7 +2,7 @@
 
 A small CRUD API on the resty v3 prototype: standard decorators, `inject()` for
 dependencies, Zod schemas that type the handlers and feed the OpenAPI document,
-and stock Hono middleware (`logger`, `cors`, `bearerAuth`).
+stock Hono middleware (`logger`, `cors`, `bearerAuth`), and a typed client.
 
 ```bash
 pnpm --filter @restyjs/v3 build
@@ -12,4 +12,8 @@ curl -X POST localhost:3000/todos -H 'authorization: Bearer dev-token' \
   -H 'content-type: application/json' -d '{"title":"try resty v3"}'
 curl localhost:3000/todos?done=false
 curl localhost:3000/openapi.json
+
+# typed client (src/client-demo.ts), with the server running
+pnpm --filter v3-todos-example manifest     # after changing routes
+pnpm --filter v3-todos-example client-demo
 ```

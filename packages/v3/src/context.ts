@@ -25,6 +25,8 @@ export interface RouteContext<S extends RouteSchemas = NoSchemas> {
     c: HonoContext;
     /** Response status and headers to apply to the handler's return value. */
     set: { status?: number; headers: Headers };
+    /** Type-only marker that lets the typed client recover the route's schemas. Never set at runtime. */
+    readonly __schemas?: S;
 }
 
 /** Shorthand: `Ctx<typeof schemas>` is the context for a route declared with those schemas. */
