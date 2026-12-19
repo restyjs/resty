@@ -1,7 +1,7 @@
 import type { Context as HonoContext } from "hono";
 import { HttpError } from "./errors";
 
-const tooLarge = (limit: number) => new HttpError(413, "Payload Too Large", { limit });
+const tooLarge = (limit: number) => new HttpError(413, "Content Too Large", { limit });
 
 /**
  * Enforces a body size limit before anything reads the body: by Content-Length

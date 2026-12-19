@@ -1,7 +1,7 @@
 import { Hono, type Context as HonoContext, type ExecutionContext, type MiddlewareHandler } from "hono";
 import type { RouteContext } from "./context";
 import { Container, type Constructor, type Provider } from "./di";
-import { HttpError, ValidationError, type RequestPart, type ValidationIssue } from "./errors";
+import { HttpError, ValidationError, errorBody, errorResponse, type ErrorFormat, type RequestPart, type ValidationIssue } from "./errors";
 import { readMetadata, type HttpMethod, type RouteOptions } from "./metadata";
 import { buildOpenAPI, docsPage, type OpenAPIOptions } from "./openapi";
 import type { StandardSchemaV1 } from "./standard-schema";
@@ -62,6 +62,25 @@ export interface RestyOptions<C extends Controllers = Controllers> {
     websocket?: UpgradeWebSocket;
     /** Called with every error that is not an HttpError, before the 500 response. */
     onError?: (error: unknown, c: HonoContext) => void;
+    /**
+     * The shape of every error response: `"json"` (default) sends `{ "error": message, ...details }`,
+     * `"problem"` sends RFC 9457 problem details as `application/problem+json`.
+     */
+    errorFormat?: ErrorFormat;
+}
+
+/** Sends an error through Hono's context, so headers set by middleware (CORS, request id) are kept. */
+function sendError(
+    c: HonoContext,
+    format: ErrorFormat | undefined,
+    status: number,
+    message: string,
+    details?: Record<string, unknown>,
+    headers?: Record<string, string>,
+): Response {
+    const response = c.json(errorBody(format, status, message, details), status as 400, headers);
+    if (format === "problem") response.headers.set("content-type", "application/problem+json");
+    return response;
 }
 
 export interface ResolvedRoute {
@@ -234,11 +253,12 @@ function toResponse(
     ctx: Context,
     options: RouteOptions,
     onError?: (error: unknown) => void,
+    errorFormat?: ErrorFormat,
 ): Response {
     if (result instanceof Response) return result;
     const set = ctx.hasSet ? ctx.set : undefined;
     if (typeof result !== "string" && isAsyncIterable(result)) {
-        const sse = sseResponse(result, { status: set?.status ?? options.status, headers: set?.headers, onError });
+        const sse = sseResponse(result, { status: set?.status ?? options.status, headers: set?.headers, onError, errorFormat });
         // newResponse keeps headers set by middleware, such as X-Request-Id.
         return c.newResponse(sse.body, sse);
     }
@@ -349,7 +369,7 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
                 // An id created while handling (by requestId() or a logger) is echoed back to the client.
                 const store = currentStore();
                 if (store?.id !== undefined && ridHeader) c.header(ridHeader, store.id);
-                return toResponse(c, result, ctx, options, (error) => appOptions.onError?.(error, c));
+                return toResponse(c, result, ctx, options, (error) => appOptions.onError?.(error, c), appOptions.errorFormat);
             };
             // Hono's overloads cannot type a spread of middleware, so register the chain via a plain signature.
             const on = hono.on.bind(hono) as (method: string, path: string, ...handlers: MiddlewareHandler[]) => unknown;
@@ -359,20 +379,20 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
 
     hono.onError((error, c) => {
         if (error instanceof HttpError) {
-            return c.json(error.toJSON(), error.status as 400, error.headers);
+            return sendError(c, options.errorFormat, error.status, error.message, error.details, error.headers);
         }
         // Errors from Hono middleware (e.g. jwt, bearerAuth) carry their own response.
         const maybe = error as { getResponse?: () => Response };
         if (typeof maybe.getResponse === "function") return maybe.getResponse();
         options.onError?.(error, c);
-        return c.json({ error: "Internal Server Error" }, 500);
+        return sendError(c, options.errorFormat, 500, "Internal Server Error");
     });
 
     if (options.mcp) mountMcp(hono, routes, { toJSONSchema: options.openapi?.toJSONSchema, ...options.mcp }, wrap);
 
-    hono.notFound((c) => c.json({ error: "Not Found" }, 404));
+    hono.notFound((c) => sendError(c, options.errorFormat, 404, "Not Found"));
 
-    const openapi = (opts: OpenAPIOptions) => buildOpenAPI(routes, opts);
+    const openapi = (opts: OpenAPIOptions) => buildOpenAPI(routes, { errorFormat: options.errorFormat, ...opts });
     if (options.openapi) {
         const doc = openapi(options.openapi);
         const specPath = options.openapi.path ?? "/openapi.json";
@@ -405,7 +425,7 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
         await container.destroy();
     };
 
-    const unavailable = () => Response.json({ error: "Service Unavailable" }, { status: 503 });
+    const unavailable = () => errorResponse(options.errorFormat, 503, "Service Unavailable");
     return {
         fetch: (request, env, executionCtx) =>
             closed

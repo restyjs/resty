@@ -128,15 +128,18 @@ export interface ClientOptions {
     webSocket?: (url: string) => WebSocket;
 }
 
-/** Thrown for any non-2xx response. `body` is the parsed JSON error, e.g. `{ error, issues }`. */
+/**
+ * Thrown for any non-2xx response. `body` is the parsed JSON error: `{ error, issues }` by default,
+ * or RFC 9457 problem details (`{ type, title, status, detail, issues }`) with `errorFormat: "problem"`.
+ */
 export class ClientError extends Error {
     constructor(
         public readonly status: number,
         public readonly body: unknown,
         public readonly response: Response,
     ) {
-        const message =
-            typeof body === "object" && body && "error" in body ? String((body as { error: unknown }).error) : response.statusText;
+        const b = (typeof body === "object" && body ? body : {}) as { error?: unknown; detail?: unknown; title?: unknown };
+        const message = String(b.error ?? b.detail ?? b.title ?? response.statusText);
         super(`${status} ${message}`);
         this.name = "ClientError";
     }
@@ -236,7 +239,7 @@ async function parse(response: Response): Promise<unknown> {
     if (response.status === 204 || response.status === 205) return undefined;
     const type = response.headers.get("content-type") ?? "";
     if (response.ok && type.includes("text/event-stream")) return readEvents(response);
-    if (type.includes("application/json")) return response.json();
+    if (type.includes("application/json") || type.includes("+json")) return response.json();
     const text = await response.text();
     return text === "" ? undefined : text;
 }

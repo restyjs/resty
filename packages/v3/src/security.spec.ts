@@ -107,7 +107,7 @@ describe("bearer()", () => {
             components: unknown;
             paths: Record<string, Record<string, { security?: unknown; responses: Record<string, unknown> }>>;
         };
-        expect(doc.components).toEqual({ securitySchemes: { bearer: { type: "http", scheme: "bearer", bearerFormat: "opaque" } } });
+        expect(doc.components).toMatchObject({ securitySchemes: { bearer: { type: "http", scheme: "bearer", bearerFormat: "opaque" } } });
         expect(doc.paths["/me"]!.get!.security).toEqual([{ bearer: [] }]);
         expect(doc.paths["/me/admin"]!.post!.responses).toHaveProperty("403");
         expect(doc.paths["/feed"]!.get!.security).toEqual([{ bearer: [] }, {}]);
@@ -130,7 +130,7 @@ describe("apiKey()", () => {
         expect((await app.request("/hook", { headers: { "x-api-key": "wrong" } })).status).toBe(401);
         expect(await (await app.request("/hook", { headers: { "x-api-key": "secret" } })).json()).toEqual({ client: "ci" });
         const doc = app.openapi({ info: { title: "t", version: "1" } }) as { components: unknown };
-        expect(doc.components).toEqual({ securitySchemes: { apiKey: { type: "apiKey", name: "x-api-key", in: "header" } } });
+        expect(doc.components).toMatchObject({ securitySchemes: { apiKey: { type: "apiKey", name: "x-api-key", in: "header" } } });
     });
 });
 
