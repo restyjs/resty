@@ -158,8 +158,12 @@ profile(ctx: Ctx) {
 **`@restyjs/rate-limit`**: `rateLimit({ limit, window, key })` replaces `{ max, windowMs, keyGenerator }`.
 Note that `window` is in seconds. Write a `RateLimitStore` with one `hit(key, windowMs)` method to keep using Redis.
 
-**`@restyjs/cache`**: use `etag()` from `hono/etag` for conditional GETs and `Cache-Control` headers for
-clients and CDNs. For server-side caching, cache inside the service where you know when data changes.
+**`@restyjs/cache`**: `cache({ ttlMs })` becomes `@Use(cache({ ttl }))`, with `ttl` in seconds, and
+`keyGenerator` becomes `key`. The `@Cache()` method decorator becomes `inject(Cache).wrap(key, load, ttl)`, and
+`invalidateCache(pattern)` becomes `.invalidate(path)` on the middleware. `MemoryCache` and `RedisCache` are now `CacheStore`s you pass as `store`; `RedisCache` takes
+the client directly: `new RedisCache(redis)`. For values, provide a `Cache` and call `get`, `set`, `delete` or
+`wrap(key, load, ttl)`. Responses to requests with `Authorization` or `Cookie` are no longer cached unless your
+`key` includes the user. Add `etag()` from `hono/etag` for conditional GETs.
 
 **`@restyjs/validation`**: move each `@ValidateBody(schema)` into the route's `{ body: schema }`. Zod 4,
 Valibot and ArkType all work. Zod 4 also generates the OpenAPI schemas with no extra setup.

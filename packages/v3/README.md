@@ -230,8 +230,26 @@ resty({
 });
 ```
 
-- **Caching.** `etag()` gives conditional GETs (304s). Set `Cache-Control` per route with
-  `ctx.set.headers.set("cache-control", "public, max-age=60")`.
+- **Caching.** `cache({ ttl })` keeps successful GET responses on the server, so the handler runs once per
+  path and query per `ttl`; call `.invalidate(path)` after a write. It skips requests with `Authorization` or
+  `Cookie` unless you give it a `key` that includes the user, and never stores errors, `Set-Cookie`, `private`
+  or `no-store` responses. For values rather than responses, provide a `Cache` and use `wrap()`, which also
+  merges concurrent loads of the same key. Both use an in-memory LRU by default; pass
+  `store: new RedisCache(redis)` (ioredis, Bun's `RedisClient`, Valkey) to share it across instances.
+
+  ```ts
+  import { Cache, RedisCache, cache } from "@restyjs/core";
+
+  const list = cache({ ttl: 30, cacheControl: "public, max-age=30" });
+
+  @Get("/") @Use(list) all() { return this.todos.all(); }
+  @Post("/") async add(ctx: Ctx) { await this.todos.add(ctx.body); await list.invalidate("/todos"); }
+
+  // In a service:
+  user = (id: string) => inject(Cache).wrap(`user:${id}`, () => this.db.findUser(id), 60);
+  ```
+
+  `etag()` adds conditional GETs (304s) on top.
 - **Databases.** Wrap the client in a provider and let lifecycle hooks connect and disconnect it:
 
   ```ts
