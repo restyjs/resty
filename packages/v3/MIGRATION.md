@@ -1,0 +1,201 @@
+# Migrating from resty v2 to v3
+
+v3 keeps the controller-and-service shape of v2. It changes almost everything underneath:
+
+| | v2 (`@restyjs/core`) | v3 |
+| --- | --- | --- |
+| Decorators | Legacy (`experimentalDecorators`) plus `reflect-metadata` | Standard TC39 decorators, no reflection |
+| HTTP layer | Express `req`/`res` | Web `Request`/`Response` on Hono: Node, Bun, Deno and edge |
+| DI | typedi: `@Service()`, constructor injection, `@Inject()` | `inject()` in field initializers, `providers` for overrides |
+| Handler input | `@Body()`, `@Param()`, `@Query()`, `@Req()`, ... | One typed `ctx` per route |
+| Validation | `@restyjs/validation` decorators (Zod 3) | Route schemas from any Standard Schema library |
+| Docs | `@restyjs/openapi` | Built in, from the same schemas |
+| Plugins | `@restyjs/jwt`, `rate-limit`, `cache` | `bearer()`, `rateLimit()`, any Hono middleware |
+
+There is no compatibility layer. Port one controller at a time, and run both versions side by side while you
+do (see [Moving gradually](#moving-gradually)).
+
+## 1. Compiler settings
+
+Remove legacy decorators and reflection:
+
+```diff
+ {
+   "compilerOptions": {
+-    "experimentalDecorators": true,
+-    "emitDecoratorMetadata": true,
++    "target": "ES2022",
++    "lib": ["ES2022", "ESNext.Decorators", "DOM"]
+   }
+ }
+```
+
+Delete `import "reflect-metadata"`. TypeScript 5.0 or later, tsx and esbuild all compile standard decorators.
+`swc` needs `jsc.transform.decoratorVersion: "2022-03"`.
+
+## 2. Controllers and handler arguments
+
+Parameter decorators don't exist in standard decorators. Each handler gets one context object instead, typed
+from the route's schemas.
+
+```ts
+// v2
+@Service()
+@Controller("/items")
+export class ItemsController {
+    constructor(private items: ItemsService) {}
+
+    @Get("/:id")
+    show(@Param("id") id: string) {
+        const item = this.items.findOne(id);
+        if (!item) throw new Error(`Item ${id} not found`);
+        return item;
+    }
+
+    @Post("/")
+    @ValidateBody(NewItem)
+    create(@Body() body: NewItem) {
+        return this.items.create(body);
+    }
+}
+```
+
+```ts
+// v3
+const byId = { params: z.object({ id: z.string() }) };
+const create = { body: NewItem, response: Item, status: 201 };
+
+@Controller("/items")
+export class ItemsController {
+    private items = inject(ItemsService);
+
+    @Get("/:id", byId)
+    show({ params }: Ctx<typeof byId>) {
+        return this.items.findOne(params.id) ?? throwNotFound(params.id);
+    }
+
+    @Post("", create)
+    create({ body }: Ctx<typeof create>) {
+        return this.items.create(body); // body is typed and validated
+    }
+}
+
+const throwNotFound = (id: string): never => {
+    throw NotFound(`Item ${id} not found`);
+};
+```
+
+| v2 | v3 |
+| --- | --- |
+| `@Body() body` | `ctx.body`, with `{ body: schema }` |
+| `@Param("id") id` / `@Params()` | `ctx.params.id` / `ctx.params` |
+| `@Query("q") q` / `@Queries()` | `ctx.query.q` / `ctx.query` |
+| `@Header("x") x` / `@Headers()` | `ctx.headers.x` / `ctx.headers` |
+| `@Req() req` | `ctx.request` (web `Request`) or `ctx.c` (Hono context) |
+| `@Res() res` + `res.json()` | Return a value, or return a `Response` |
+| `@Cookie("sid")` | `getCookie(ctx.c, "sid")` from `hono/cookie` |
+| `@File()` / `@Files()` | `await ctx.request.formData()` |
+| `@HttpCode(201)` | `{ status: 201 }` route option, or `ctx.set.status = 201` |
+| `@SetHeader("x", "y")` | `ctx.set.headers.set("x", "y")` |
+| `@Redirect(url)` | `return ctx.c.redirect(url)` |
+| `@Get("/x", [mw])` | `@Get("/x")` plus `@Use(mw)` |
+
+Static routes such as `/items/search` must be declared before `/items/:id`, because routes match in order.
+
+## 3. Services and dependency injection
+
+Drop typedi. Any class can be injected, and nothing needs `@Service()`:
+
+```diff
+-@Service()
+ export class ItemsService {
+-    constructor(private db: Database) {}
++    private db = inject(Database);
+ }
+```
+
+| v2 (typedi) | v3 |
+| --- | --- |
+| `@Service()` | Nothing |
+| `constructor(private x: X)` | `private x = inject(X)` |
+| `@Inject("token") x` | `x = inject(token)` with `new InjectionToken<T>("token")` |
+| `Container.set(X, value)` | `providers: [{ provide: X, useValue: value }]` |
+| Provider `build()` hooks | `OnInit.onInit()` and `OnDestroy.onDestroy()` |
+| `Container.get(X)` | `app.container.resolve(X)` |
+
+## 4. Errors
+
+```diff
+-throw new Error("Item not found"); // 500
++throw NotFound("Item not found");  // 404 { "error": "Item not found" }
+```
+
+`HttpError(status, message, details?, headers?)`, plus `BadRequest`, `Unauthorized`, `Forbidden`,
+`NotFound` and `Conflict`. Validation failures answer 400 with an `issues` list saying where and why.
+Other errors are logged through `onError` and answer a plain 500.
+
+## 5. Plugins
+
+**`@restyjs/jwt`** becomes a guard. Keep your JWT library; `verify` only maps a token to a user:
+
+```ts
+import { jwtVerify } from "jose";
+
+const auth = bearer({
+    verify: async (token) => (await jwtVerify(token, key).catch(() => undefined))?.payload,
+    bearerFormat: "JWT",
+});
+
+@Get("/profile")
+@Use(auth)
+profile(ctx: Ctx) {
+    return auth.user(ctx); // was req.token
+}
+```
+
+`hono/jwt` works too: wrap it with `documented()` so it appears in the OpenAPI document.
+
+**`@restyjs/rate-limit`**: `rateLimit({ limit, window, key })` replaces `{ max, windowMs, keyGenerator }`.
+Note that `window` is in seconds. Write a `RateLimitStore` with one `hit(key, windowMs)` method to keep using Redis.
+
+**`@restyjs/cache`**: use `etag()` from `hono/etag` for conditional GETs and `Cache-Control` headers for
+clients and CDNs. For server-side caching, cache inside the service where you know when data changes.
+
+**`@restyjs/validation`**: move each `@ValidateBody(schema)` into the route's `{ body: schema }`. Zod 4,
+Valibot and ArkType all work. Zod 4 also generates the OpenAPI schemas with no extra setup.
+
+**`@restyjs/openapi`**: delete it. Pass `openapi: { info }` to `resty()` to get `/openapi.json` and `/docs`.
+
+**`@restyjs/prisma` / `@restyjs/typeorm`**: wrap the client in a class with `onInit` and `onDestroy`
+(see the README's database recipe).
+
+**`@restyjs/testing`**: use `testApp()` from `@restyjs/v3/testing`.
+
+## 6. Starting the server
+
+```diff
+-const app = resty({ controllers: [ItemsController] });
+-app.listen(3000);
++import { serve } from "@hono/node-server";
++
++const app = resty({ controllers: { items: ItemsController } });
++await app.init();
++serve({ fetch: app.fetch, port: 3000 });
+```
+
+Bun and Deno take `app.fetch` directly: `Bun.serve({ fetch: app.fetch })`, `Deno.serve(app.fetch)`. Use the
+record form for `controllers` if you want the typed client.
+
+## Moving gradually
+
+A v3 app is a fetch handler, so it can run inside your existing Express server while you port:
+
+```ts
+import { getRequestListener } from "@hono/node-server";
+
+const v3 = resty({ controllers: { items: ItemsController } });
+expressApp.use("/v3", getRequestListener(v3.fetch)); // before express.json()
+```
+
+Mount it before any Express body parser, which would read the request body first. Move routes across one
+controller at a time, then drop the prefix and Express once everything is ported.

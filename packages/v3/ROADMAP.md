@@ -20,11 +20,12 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 - [x] Benchmarks against v2, Hono, Fastify, Express and NestJS, plus the speed-ups they found ([#478](https://github.com/restyjs/resty/pull/478))
 - [x] Auth guards (`bearer`, `apiKey`), rate limiting with IETF RateLimit headers, OpenAPI security docs,
       and recipes for CORS, security headers, caching and databases ([#479](https://github.com/restyjs/resty/pull/479))
-- [x] Testing kit: `testApp()` with a typed in-memory client, provider overrides and `await using`
+- [x] Testing kit: `testApp()` with a typed in-memory client, provider overrides and `await using` ([#480](https://github.com/restyjs/resty/pull/480))
+- [x] [Migration guide](./MIGRATION.md) from v2, including running v3 inside an existing Express app
 
 ## Next
 
-1. **Migration guide from v2** and a `create-resty` starter.
+1. **A `create-resty` starter** that scaffolds a v3 app with tests, docs and the typed client.
 2. **Release.** Promote `@restyjs/v3` to `@restyjs/core@3` on npm under a `next` tag. This needs Satish's
    go-ahead, because publishing can't be undone.
 

@@ -303,11 +303,10 @@ don't use `RequestValue`, `currentContext()` or `requestId()`.
 | Handler args | `@Body()`, `@Param()`, ... | one typed context object |
 | OpenAPI | separate package | built in, from the same schemas |
 
-See the [roadmap](./ROADMAP.md) for what's next.
+Porting a v2 app? Follow the [migration guide](./MIGRATION.md). See the [roadmap](./ROADMAP.md) for what's next.
 
 ## Not done yet
 
 - Client caveat: every public method of a controller shows up on the client type, because decorators can't
   change types. Calling one that isn't a route throws a clear error.
 - Request-scoped providers (today every provider is an app-wide singleton).
-- A migration guide from v2.
