@@ -8,12 +8,15 @@ const tooLarge = (limit: number) => new HttpError(413, "Payload Too Large", { li
  * when sent, otherwise by counting bytes as the body streams in.
  */
 export function limitBody(c: HonoContext, limit: number | false | undefined): void {
-    if (limit === false || limit === undefined || !c.req.raw.body) return;
+    if (limit === false || limit === undefined) return;
+    // Check the header before touching `body`: on Node, reading `c.req.raw.body` builds a web stream
+    // and skips the adapter's fast path for reading the whole body.
     const length = c.req.header("content-length");
     if (length !== undefined) {
         if (Number(length) > limit) throw tooLarge(limit);
         return;
     }
+    if (!c.req.raw.body) return;
     let seen = 0;
     const counter = new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, controller) {
