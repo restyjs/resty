@@ -1,0 +1,94 @@
+---
+import Mark from './Mark.astro';
+import { REPO, url } from '../lib/site';
+
+const cols = [
+  {
+    h: 'Docs',
+    links: [
+      { href: url('/docs/getting-started'), label: 'Getting started' },
+      { href: url('/docs/controllers'), label: 'Controllers' },
+      { href: url('/docs/validation'), label: 'Validation' },
+      { href: url('/docs/migration'), label: 'Migrating from v2' },
+    ],
+  },
+  {
+    h: 'Features',
+    links: [
+      { href: url('/docs/openapi'), label: 'OpenAPI' },
+      { href: url('/docs/client'), label: 'Typed client' },
+      { href: url('/docs/mcp'), label: 'MCP for AI agents' },
+      { href: url('/docs/testing'), label: 'Testing' },
+    ],
+  },
+  {
+    h: 'Reference',
+    links: [
+      { href: url('/docs/api'), label: 'API reference' },
+      { href: url('/docs/examples'), label: 'Examples' },
+      { href: url('/docs/performance'), label: 'Performance' },
+      { href: url('/docs/security'), label: 'Security' },
+    ],
+  },
+  {
+    h: 'Project',
+    links: [
+      { href: REPO, label: 'GitHub' },
+      { href: 'https://www.npmjs.com/package/@restyjs/core', label: 'npm' },
+      { href: url('/changelog'), label: 'Changelog' },
+      { href: `${REPO}/issues`, label: 'Issues' },
+      { href: `${REPO}/blob/master/CONTRIBUTING.md`, label: 'Contributing' },
+    ],
+  },
+];
+---
+
+<footer class="site-footer">
+  <div class="frame">
+    <div class="top pad">
+      <div class="brand">
+        <a class="logo" href={url('/')} aria-label="Resty.js, home"><Mark /><span>Resty.js</span></a>
+        <p class="pitch">Typed HTTP APIs on web standards, for Node, Bun, Deno and the edge.</p>
+      </div>
+      <nav class="cols" aria-label="Footer">
+        {cols.map((c) => (
+          <div class="col">
+            <h2 class="col-h">{c.h}</h2>
+            <ul>
+              {c.links.map((l) => <li><a href={l.href} rel={l.href.startsWith('http') ? 'noopener' : undefined}>{l.label}</a></li>)}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </div>
+    <div class="bottom pad">
+      <p>Open source under the <a href={`${REPO}/blob/master/LICENSE`} rel="noopener">MIT License</a></p>
+      <p><a href={`${REPO}/tree/master/website`} rel="noopener">Site source</a></p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer { border-top: 1px solid var(--line); font-size: var(--text-sm); }
+  .top { display: grid; gap: 2.5rem; padding-block: 2.75rem 3rem; }
+  .logo { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--text-quote); font-weight: 500; letter-spacing: -0.03em; text-decoration: none; }
+  .pitch { margin: 0.75rem 0 0; max-width: 17rem; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1.5rem; }
+  .col-h { margin: 0 0 0.75rem; font-size: var(--text-sm); font-weight: 500; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li a { display: inline-block; max-width: 100%; overflow-wrap: anywhere; padding: 0.3125rem 0; color: var(--muted); text-decoration: none; transition: color 0.15s ease-out; }
+  li a:hover { color: var(--ink); }
+  .bottom {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem;
+    padding-block: 1.25rem 1.5rem; color: var(--muted); border-top: 1px solid var(--line);
+  }
+  .bottom p { margin: 0; }
+  .bottom a { display: inline-block; padding: 0.375rem 0; color: var(--muted); }
+  .bottom a:hover { color: var(--ink); }
+  @media (min-width: 48rem) {
+    .cols { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (min-width: 64rem) {
+    .top { grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; }
+  }
+</style>

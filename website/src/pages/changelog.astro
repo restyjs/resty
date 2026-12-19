@@ -1,0 +1,134 @@
+---
+/**
+ * packages/v3/CHANGELOG.md, rendered at build time. Each release is a section whose id is GitHub's anchor
+ * for its heading (#300-rc2), so links into the file on GitHub and on the site agree.
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Chev from '../components/Chev.astro';
+import '../styles/prose.css';
+import { REPO, url } from '../lib/site';
+import { adaptHtml } from '../lib/docs';
+
+const guide = await getCollection('guide');
+const known = new Set([...guide.map((e) => e.id), 'migration']);
+const entry = (await getCollection('extra')).find((e) => e.id === 'changelog')!;
+const html = adaptHtml(entry.rendered?.html ?? '', 'changelog', known);
+// Text before the first release, if any, is the page's intro. (A split at offset 0 yields no empty part.)
+const first = html.search(/<h2 /);
+const intro = first > 0 ? html.slice(0, first) : '';
+const chunks = first < 0 ? [] : html.slice(first).split(/(?=<h2 )/);
+const releases = chunks.map((chunk) => {
+  const id = /<h2 id="([^"]+)"/.exec(chunk)![1]!;
+  const version = /<h2[^>]*>(?:<a[^>]*>)?([\s\S]*?)(?:<\/a>)?<\/h2>/.exec(chunk)![1]!.trim();
+  return { id, version, html: chunk.replace(/<h2[\s\S]*?<\/h2>\s*/, '') };
+});
+const npm = (v: string) => `https://www.npmjs.com/package/@restyjs/core/v/${v}`;
+---
+
+<BaseLayout
+  title="Changelog — Resty.js"
+  description="Every Resty.js v3 release, newest first: what was added, changed and fixed, from CHANGELOG.md in the repository."
+  path="/changelog"
+  ogImage="/og/changelog.png"
+>
+  <section class="head-band pad" aria-labelledby="h-changelog">
+    <p class="annot kicker">packages/v3/CHANGELOG.md</p>
+    <h1 id="h-changelog" class="h1">Changelog. <span class="then">Every v3 release, newest first.</span></h1>
+    {intro.trim() && <div class="intro prose" set:html={intro} />}
+    <p class="acts">
+      <a class="go" href={url('/docs/migration')}>Migrating from v2 <Chev /></a>
+      <a class="go" href={`${REPO}/releases`} rel="noopener">Releases on GitHub <Chev /></a>
+      <a class="go" href={`${REPO}/blob/master/packages/v3/CHANGELOG.md`} rel="noopener">CHANGELOG.md <Chev /></a>
+    </p>
+  </section>
+
+  <div class="sheet band">
+    <nav class="index" aria-label="Releases">
+      <ul role="list">
+        {releases.map((r) => (
+          <li><a href={`#${r.id}`}>{r.version}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="entries">
+      {releases.map((r) => (
+        <section id={r.id} class="entry" aria-labelledby={`h-${r.id}`}>
+          <header class="entry-head">
+            <h2 id={`h-${r.id}`} class="entry-h"><a class="anchor" href={`#${r.id}`}>{r.version}</a></h2>
+            <span class="annot">@restyjs/core@{r.version}</span>
+          </header>
+          <p class="entry-links">
+            <a class="go" href={npm(r.version)} rel="noopener">On npm <Chev /></a>
+          </p>
+          <div class="prose" set:html={r.html} />
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  // The release whose section has passed the line under the header is current in the index.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.index a')];
+  const sections = links.map((a) => document.getElementById(a.hash.slice(1))).filter((el): el is HTMLElement => el !== null);
+  if (links.length) {
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      let current = sections[0];
+      for (const s of sections) {
+        if (s.getBoundingClientRect().top - 96 <= 0) current = s;
+        else break;
+      }
+      links.forEach((a) => {
+        if (current && a.hash === `#${current.id}`) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    };
+    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    update();
+  }
+</script>
+
+<style>
+  .then { color: var(--muted); }
+  .head-band { padding-block: clamp(2.5rem, 1.5rem + 4vw, 4.5rem) clamp(1.5rem, 1rem + 2vw, 2.5rem); }
+  .kicker { margin: 0 0 1rem; }
+  .intro { margin-top: 1.25rem; }
+  .intro :global(p) { color: var(--muted); font-size: var(--text-ms); }
+  .intro :global(> p:first-child) { font-size: var(--text-ms); }
+  .acts { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin: 0.5rem 0 0; }
+
+  .sheet { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .index { display: none; }
+  .entries { min-width: 0; }
+  .entry { padding: clamp(2.25rem, 1.75rem + 2vw, 3.25rem) var(--gutter); scroll-margin-top: 3.5rem; min-width: 0; }
+  .entry + .entry { border-top: 1px solid var(--line); }
+  .entry-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
+  .entry-h { margin: 0; font-size: var(--text-lg); font-weight: 500; line-height: 1.3; letter-spacing: -0.012em; }
+  .entry-h .anchor { color: inherit; text-decoration: none; }
+  .entry-h .anchor:hover { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 0.22em; }
+  .entry-links { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin: 0.25rem 0 1rem; }
+  /* The entry's first paragraph says what the release does: it reads as the entry's lede. */
+  .entry .prose :global(> p:first-child) { font-size: var(--text-md); color: var(--ink-2); }
+  .entry .prose :global(h3) { margin-top: 1.75rem; }
+  .entry .prose :global(> :last-child) { margin-bottom: 0; }
+
+  @media (min-width: 64rem) {
+    .sheet { grid-template-columns: 13rem minmax(0, 1fr); }
+    .index { display: block; border-inline-end: 1px solid var(--line); }
+    .index ul {
+      position: sticky; top: 3.5rem; max-height: calc(100dvh - 3.5rem); overflow-y: auto; scrollbar-width: thin;
+      list-style: none; margin: 0; padding: 1.75rem 0 2.5rem;
+    }
+    .index a {
+      position: relative; display: block; padding: 0.3125rem var(--gutter); white-space: nowrap;
+      font-size: var(--text-sm); color: var(--muted); text-decoration: none; transition: color 0.15s ease-out;
+    }
+    .index a:hover, .index a[aria-current] { color: var(--ink); }
+    .index a[aria-current]::before { content: ''; position: absolute; inset-inline-start: -1px; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+    .entry { padding-inline: 2.5rem; }
+  }
+</style>

@@ -1,0 +1,49 @@
+---
+/**
+ * The docs sidebar: one collapsible group per section. <details> keeps it working without JavaScript;
+ * the group holding the current page is open on load.
+ */
+import Chev from './Chev.astro';
+import { NAV, docHref } from '../lib/docs';
+
+export interface Props { slug: string }
+const { slug } = Astro.props;
+---
+
+<div class="nav-groups">
+  {NAV.map((g) => {
+    const here = g.items.some((it) => it.slug === slug);
+    return (
+      <details class="ng" open={here}>
+        <summary class="ng-h"><span>{g.label}</span><Chev /></summary>
+        <ul role="list">
+          {g.items.map((it) => (
+            <li><a href={docHref(it.slug)} aria-current={it.slug === slug ? 'page' : undefined}>{it.label}</a></li>
+          ))}
+        </ul>
+      </details>
+    );
+  })}
+</div>
+
+<style>
+  .ng + .ng { margin-top: 0.25rem; }
+  .ng-h {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    min-height: 2.25rem; list-style: none; cursor: pointer;
+    font-size: var(--text-sm); font-weight: 500; letter-spacing: -0.005em; color: var(--ink);
+  }
+  .ng-h::-webkit-details-marker { display: none; }
+  .ng-h :global(.chev) { color: var(--muted); transition: transform 0.2s var(--ease-out); }
+  .ng[open] > .ng-h :global(.chev) { transform: rotate(90deg); }
+  .ng-h:hover :global(.chev) { color: var(--ink); }
+  /* Items hang off a hairline; the current page is in the accent, with its own stretch of the rule in the accent. */
+  ul { list-style: none; margin: 0.125rem 0 0.75rem; padding: 0; border-inline-start: 1px solid var(--line); }
+  a {
+    position: relative; display: block; padding: 0.3125rem 0 0.3125rem 0.875rem;
+    font-size: var(--text-sm); color: var(--muted); text-decoration: none; transition: color 0.15s ease-out;
+  }
+  a:hover { color: var(--ink); }
+  a[aria-current='page'] { color: var(--accent); }
+  a[aria-current='page']::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: -1px; width: 1px; background: var(--accent); }
+</style>

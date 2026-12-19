@@ -1,0 +1,68 @@
+---
+/**
+ * A colour plate with a drafting grid and an isometric drawing on it. Optional mono label in the corner
+ * and a printed figure (a part's `stat`) at the foot.
+ */
+import Drawing from './Drawing.astro';
+import type { Figure } from '../lib/tokens';
+
+export interface Props {
+  figure: Figure;
+  label?: string;
+  stat?: { value: string; label: string };
+  /** Build the drawing up once when the plate first scrolls into view (home only; see index.astro). */
+  reveal?: boolean;
+  /** CSS aspect ratio of the plate. */
+  ratio?: string;
+  unit?: number;
+  class?: string;
+}
+const { figure, label, stat, reveal = false, ratio = '4 / 3', unit = 16, class: cls } = Astro.props;
+---
+
+<div class:list={['plate', `plate-${figure.plate}`, cls, { 'has-stat': stat, reveal }]} style={`--ratio: ${ratio}`}>
+  {label && <p class="plate-label" aria-hidden="true">{label}</p>}
+  <div class="plate-art"><Drawing scene={figure.scene} plate={figure.plate} unit={unit} /></div>
+  {stat && (
+    <p class="plate-stat"><span class="v">{stat.value}</span> <span class="l">{stat.label}</span></p>
+  )}
+</div>
+
+<style>
+  .plate {
+    position: relative; overflow: hidden; color: var(--on-plate);
+    aspect-ratio: var(--ratio, 4 / 3);
+    background-color: var(--c);
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.13) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.13) 1px, transparent 1px),
+      linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+    background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px;
+    background-position: -1px -1px;
+  }
+  .plate-vermilion { --c: var(--vermilion); }
+  .plate-cobalt { --c: var(--cobalt); }
+  .plate-carbon { --c: var(--carbon); }
+  .plate-moss { --c: var(--moss); }
+  .plate-art { position: absolute; inset: 11% 9%; display: block; }
+  .has-stat .plate-art { inset: 8% 6% 28% 26%; }
+  /* Fit inside the plate whatever its ratio: never cropped at the edge. */
+  .plate-art :global(svg.drawing) { width: 100%; height: 100%; max-height: none; }
+
+  /* Motion, all off under reduced motion (base.css):
+     - a plate that opens something lifts its highlighted block on hover or focus;
+     - a reveal plate that starts below the fold is held at its start (out of sight), then builds up once. */
+  .plate :global(.blk.hi) { transition: transform 0.35s var(--ease-out); }
+  .plate.reveal.pending :global(.blk) { opacity: 0; transform: translateY(-12px); }
+  .plate.reveal.play :global(.blk) { animation: settle 0.7s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 55ms); }
+  .plate-label {
+    position: absolute; top: 0.875rem; left: 0.875rem; margin: 0;
+    display: inline-flex; align-items: center; gap: 0.4375rem;
+    font: 500 var(--text-xs) / 1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .plate-label::before { content: ''; width: 0.4375rem; height: 0.75rem; background: currentColor; }
+  .plate-stat { position: absolute; left: 1rem; right: 1rem; bottom: 0.875rem; margin: 0; display: grid; gap: 0.125rem; }
+  .plate-stat .v { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); font-weight: 500; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+  .plate-stat .l { font: 500 var(--text-xs) / 1.35 var(--font-mono); letter-spacing: 0.02em; text-transform: uppercase; max-width: 24ch; }
+</style>

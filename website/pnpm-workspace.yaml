@@ -1,0 +1,8 @@
+packages:
+  - "."
+# Build-time tools only (satori); these lift their transitive
+# dependencies to the releases that fix the advisories npm reports.
+overrides:
+  fflate: ^0.7.5
+  glob: ^14.0.8
+  minimatch: ^11.0.10

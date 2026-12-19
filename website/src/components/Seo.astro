@@ -1,0 +1,49 @@
+---
+import sans400 from '@fontsource/instrument-sans/files/instrument-sans-latin-400-normal.woff2?url';
+import sans500 from '@fontsource/instrument-sans/files/instrument-sans-latin-500-normal.woff2?url';
+import { ORIGIN, REPO, url } from '../lib/site';
+
+export interface Props {
+  title: string;
+  description: string;
+  path: string;
+  ogImage: string;
+  noindex?: boolean;
+}
+const { title, description, path, ogImage, noindex = false } = Astro.props;
+const canonical = new URL(url(path === '/' ? '/' : path.replace(/\/$/, '')), ORIGIN).href;
+const image = new URL(url(ogImage), ORIGIN).href;
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name: 'Resty.js',
+  description: 'Typed HTTP APIs on web standards: TC39 decorators, Standard Schema validation, OpenAPI, a typed client and MCP tools.',
+  url: new URL(url('/'), ORIGIN).href,
+  codeRepository: REPO,
+  programmingLanguage: 'TypeScript',
+  license: 'https://opensource.org/licenses/MIT',
+};
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+{noindex && <meta name="robots" content="noindex" />}
+<link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+<link rel="apple-touch-icon" href={url('/apple-touch-icon.png')} />
+<link rel="sitemap" href={url('/sitemap-index.xml')} />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Resty.js" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={image} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={image} />
+<link rel="preload" href={sans400} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={sans500} as="font" type="font/woff2" crossorigin />
+<script type="application/ld+json" set:html={JSON.stringify(ld).replace(/</g, '\\u003c')} />

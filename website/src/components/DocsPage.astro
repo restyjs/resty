@@ -1,0 +1,299 @@
+---
+/**
+ * A page of the docs: sidebar, article, "On this page". The article is docs/<slug>.md (or
+ * packages/v3/MIGRATION.md) as rendered from the repository, adapted by src/lib/docs.ts.
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Chev from './Chev.astro';
+import DocsNav from './DocsNav.astro';
+import '../styles/prose.css';
+import { NAV, ORDER, adaptHtml, descriptionOf, docHref, docPath, editUrl, mdPath, sourceFile, titleOf } from '../lib/docs';
+import { url } from '../lib/site';
+
+export interface Props { slug: string }
+const { slug } = Astro.props;
+
+const entries = [...(await getCollection('guide')), ...(await getCollection('extra')).filter((e) => e.id === 'migration')];
+const byId = new Map(entries.map((e) => [e.id, e]));
+const known = new Set(byId.keys());
+for (const item of ORDER) if (!byId.has(item.slug)) throw new Error(`Sidebar names a page that does not exist: ${item.slug}`);
+for (const id of known) if (!ORDER.some((i) => i.slug === id)) throw new Error(`${sourceFile(id)} is missing from the sidebar (src/lib/docs.ts)`);
+
+const entry = byId.get(slug)!;
+const raw = entry.rendered?.html ?? '';
+const title = titleOf(raw);
+const description = descriptionOf(raw);
+const html = adaptHtml(raw, slug, known);
+type Heading = { depth: number; slug: string; text: string };
+const headings = ((entry.rendered?.metadata?.headings ?? []) as Heading[]).filter((h) => h.depth === 2 || h.depth === 3);
+
+const i = ORDER.findIndex((o) => o.slug === slug);
+const prev = ORDER[i - 1];
+const next = ORDER[i + 1];
+const group = NAV.find((g) => g.items.some((it) => it.slug === slug))!;
+const here = ORDER[i]!;
+const mdHref = url(mdPath(slug));
+---
+
+<BaseLayout
+  title={slug === 'readme' ? 'Documentation — Resty.js' : `${title} — Resty.js docs`}
+  description={description}
+  path={docPath(slug)}
+  ogImage={`/og/${slug === 'readme' ? 'docs' : `docs/${slug}`}.png`}
+>
+  <div class="docs">
+    <details class="docs-menu">
+      <summary>
+        <span class="dm-btn"><span class="dm-bars" aria-hidden="true"></span>Menu</span>
+        <span class="dm-path"><span class="dm-g">{group.label}</span><span class="dm-sep" aria-hidden="true">›</span><span class="dm-here">{here.label}</span></span>
+      </summary>
+      <nav aria-label="Documentation" class="dm-panel"><DocsNav slug={slug} /></nav>
+    </details>
+
+    <nav class="docs-side" aria-label="Documentation">
+      <div class="side-inner">
+        <button type="button" class="side-search js-only" data-search-open>
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="m11 11 3.5 3.5" stroke="currentColor" stroke-width="1.5" /></svg>
+          <span class="ss-l">Search</span>
+          <kbd class="ss-k" data-search-key aria-hidden="true">⌘K</kbd>
+        </button>
+        <DocsNav slug={slug} />
+      </div>
+    </nav>
+
+    <article class="docs-main">
+      <div data-pagefind-body>
+        <header class="doc-head">
+          <div class="head-row">
+            <p class="crumb" data-pagefind-ignore>{group.label}</p>
+            <a class="copy-md cm-inline" href={mdHref} data-copy-md data-pagefind-ignore><span class="cm-icon" aria-hidden="true"></span><span class="cm-l">Copy as markdown</span></a>
+          </div>
+          <h1 class="h1 doc-title">{title}</h1>
+        </header>
+
+        {headings.length > 1 && (
+          <details class="toc-m" data-pagefind-ignore>
+            <summary>On this page<Chev /></summary>
+            <ul role="list" class="toc-list">
+              {headings.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}
+            </ul>
+          </details>
+        )}
+
+        <div class="prose" set:html={html} />
+      </div>
+
+      <footer class="doc-foot">
+        <a class="go edit" href={editUrl(slug)} rel="noopener">Edit this page on GitHub <Chev /></a>
+        <p class="annot src">{sourceFile(slug)}</p>
+        <nav class="pager" aria-label="Previous and next page">
+          {prev ? (
+            <a class="pg prev" href={docHref(prev.slug)} rel="prev"><span class="pg-k">Previous</span><span class="pg-t">{prev.label}</span></a>
+          ) : <span />}
+          {next && (
+            <a class="pg next" href={docHref(next.slug)} rel="next"><span class="pg-k">Next</span><span class="pg-t">{next.label} <Chev /></span></a>
+          )}
+        </nav>
+      </footer>
+    </article>
+
+    <aside class="docs-toc" aria-label="On this page">
+      <div class="toc-inner">
+        <a class="copy-md" href={mdHref} data-copy-md><span class="cm-icon" aria-hidden="true"></span><span class="cm-l">Copy as markdown</span></a>
+        {headings.length > 1 && (
+          <>
+            <h2 class="toc-h">On this page</h2>
+            <ul role="list" class="toc-list">
+              {headings.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}
+            </ul>
+          </>
+        )}
+      </div>
+    </aside>
+  </div>
+</BaseLayout>
+
+<script>
+  // "On this page": the last heading that has passed the line under the header is current.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.docs-toc .toc-list a')];
+  const heads = links
+    .map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))))
+    .filter((el): el is HTMLElement => el !== null);
+  if (links.length) {
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const line = 96;
+      let current = heads[0];
+      for (const h of heads) {
+        if (h.getBoundingClientRect().top - line <= 0) current = h;
+        else break;
+      }
+      // At the very bottom, the last heading is current even if it never reaches the line.
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) current = heads[heads.length - 1];
+      links.forEach((a) => {
+        if (current && a.hash === `#${encodeURIComponent(current.id)}`) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    };
+    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    update();
+  }
+
+  // Menus close once a page or section is chosen.
+  document.querySelectorAll<HTMLAnchorElement>('.dm-panel a, .toc-m a').forEach((a) =>
+    a.addEventListener('click', () => a.closest('details')?.removeAttribute('open')),
+  );
+  // Escape closes the small-screen menu and puts focus back on it.
+  const menu = document.querySelector<HTMLDetailsElement>('.docs-menu');
+  menu?.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary')?.focus(); }
+  });
+
+  // Copy as markdown: the page's source file, as it is in the repository. Without a clipboard the link opens it.
+  const status = document.getElementById('copy-status');
+  document.querySelectorAll<HTMLAnchorElement>('[data-copy-md]').forEach((a) => {
+    const label = a.querySelector('.cm-l')!;
+    a.addEventListener('click', async (e) => {
+      if (!navigator.clipboard) return;
+      e.preventDefault();
+      const text = fetch(a.href).then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.text();
+      });
+      try {
+        if (typeof ClipboardItem !== 'undefined' && navigator.clipboard.write) {
+          // Handing the clipboard a promise keeps the click's permission while the file loads (Safari).
+          await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then((t) => new Blob([t], { type: 'text/plain' })) })]);
+        } else {
+          await navigator.clipboard.writeText(await text);
+        }
+        label.textContent = 'Copied';
+        a.classList.add('done');
+        if (status) status.textContent = 'Markdown copied to clipboard';
+        setTimeout(() => { label.textContent = 'Copy as markdown'; a.classList.remove('done'); if (status) status.textContent = ''; }, 1800);
+      } catch {
+        location.href = a.href;
+      }
+    });
+  });
+</script>
+
+<style>
+  .docs { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .docs-side, .docs-toc { display: none; }
+
+  /* ---------- small screens: a sticky bar under the header ---------- */
+  .docs-menu {
+    position: sticky; top: calc(3.5rem + 1px); z-index: 20;
+    background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+  .docs-menu summary {
+    display: flex; align-items: center; gap: 0.75rem; min-height: 2.875rem; padding: 0 var(--gutter);
+    list-style: none; cursor: pointer; font-size: var(--text-sm);
+  }
+  .docs-menu summary::-webkit-details-marker { display: none; }
+  .dm-btn { display: inline-flex; align-items: center; gap: 0.5rem; flex: none; font-weight: 500; padding-inline-end: 0.75rem; border-inline-end: 1px solid var(--line); min-height: 1.5rem; }
+  .dm-bars, .dm-bars::before { display: block; width: 0.875rem; height: 1.5px; background: var(--ink); position: relative; }
+  .dm-bars { margin-block: 0.25rem; transition: transform 0.2s var(--ease-out); }
+  .dm-bars::before { content: ''; position: absolute; top: 5px; inset-inline-start: 0; }
+  .dm-bars { top: -2.5px; }
+  .docs-menu[open] .dm-bars { transform: translateY(2.5px) rotate(45deg); }
+  .docs-menu[open] .dm-bars::before { transform: translateY(-5px) rotate(-90deg); }
+  .dm-path { display: flex; align-items: center; gap: 0.375rem; min-width: 0; color: var(--muted); }
+  .dm-g { flex: none; }
+  .dm-sep { flex: none; }
+  .dm-here { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+  .dm-panel {
+    position: absolute; inset-inline: 0; top: 100%;
+    max-height: calc(100dvh - 7rem); overflow-y: auto; overscroll-behavior: contain;
+    padding: 0.75rem var(--gutter) 1.5rem;
+    background: var(--bg); border-bottom: 1px solid var(--line);
+    animation: fade-in 0.15s ease-out;
+  }
+  .dm-panel :global(a) { padding-block: 0.5rem; font-size: var(--text-md); }
+
+  .docs-main { min-width: 0; padding: 0 var(--gutter) clamp(3rem, 2rem + 3vw, 5rem); }
+  .doc-head { padding-block: clamp(2rem, 1.5rem + 2.5vw, 3.5rem) 1.25rem; }
+  .head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
+  .crumb { margin: 0; font-size: var(--text-sm); color: var(--muted); }
+  .doc-title { max-width: 22ch; }
+
+  /* Copy as markdown: a quiet text action with a drawn copy mark. */
+  .copy-md {
+    display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2rem;
+    font-size: var(--text-sm); color: var(--muted); text-decoration: none; transition: color 0.15s ease-out;
+  }
+  .copy-md:hover, .copy-md.done { color: var(--ink); }
+  .cm-icon { position: relative; flex: none; width: 0.75rem; height: 0.75rem; border: 1px solid currentColor; margin: 0.1875rem 0 0 0.1875rem; }
+  .cm-icon::before { content: ''; position: absolute; inset: -0.25rem 0.125rem 0.125rem -0.25rem; border: 1px solid currentColor; border-inline-end: 0; border-bottom: 0; }
+  .copy-md.done .cm-icon { border-color: var(--accent); }
+
+  /* On this page, small screens: closed by default, at the top of the article. */
+  .toc-m { margin: 0 0 2rem; border-block: 1px solid var(--line); }
+  .toc-m summary {
+    display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem;
+    list-style: none; cursor: pointer; font-size: var(--text-sm); font-weight: 500;
+  }
+  .toc-m summary::-webkit-details-marker { display: none; }
+  .toc-m summary :global(.chev) { color: var(--muted); transition: transform 0.2s var(--ease-out); }
+  .toc-m[open] summary :global(.chev) { transform: rotate(90deg); }
+  .toc-m .toc-list { margin: 0 0 1rem; }
+  .toc-list { list-style: none; margin: 0; padding: 0; border-inline-start: 1px solid var(--line); }
+  .toc-list a {
+    position: relative; display: block; padding: 0.3125rem 0 0.3125rem 0.875rem;
+    font-size: var(--text-sm); line-height: 1.4; color: var(--muted); text-decoration: none; transition: color 0.15s ease-out;
+  }
+  .toc-list .d3 a { padding-inline-start: 1.625rem; }
+  .toc-list a:hover, .toc-list a[aria-current] { color: var(--ink); }
+  .toc-list a[aria-current]::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: -1px; width: 1px; background: var(--ink); }
+
+  @media (max-width: 63.99rem) {
+    .prose :global(:is(h2, h3, h4)) { scroll-margin-top: 7.5rem; }
+  }
+  @media (min-width: 64rem) {
+    .docs { grid-template-columns: 15rem minmax(0, 1fr); }
+    .docs-menu { display: none; }
+    .docs-side { display: block; border-inline-end: 1px solid var(--line); }
+    .side-inner {
+      position: sticky; top: 3.5rem; max-height: calc(100dvh - 3.5rem); overflow-y: auto;
+      padding: 1.75rem var(--gutter) 2.5rem;
+      scrollbar-width: thin;
+    }
+    .docs-main { padding-inline: 2.5rem; }
+  }
+  /* The search field at the top of the sidebar. */
+  .side-search {
+    display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.5rem; margin-bottom: 1.5rem; padding: 0 0.5rem 0 0.75rem;
+    font: 400 var(--text-sm) / 1 var(--font-sans); color: var(--muted); text-align: start;
+    background: var(--bg); border: 1px solid var(--line-strong); border-radius: 0; cursor: text;
+    transition: border-color 0.15s ease-out, color 0.15s ease-out;
+  }
+  .side-search:hover { border-color: var(--muted); color: var(--ink); }
+  .side-search svg { flex: none; width: 0.875rem; height: 0.875rem; }
+  .ss-l { flex: 1; }
+  .ss-k { font: 500 var(--text-xs) / 1 var(--font-mono); color: var(--muted); }
+
+  @media (min-width: 80rem) {
+    .docs { grid-template-columns: 15rem minmax(0, 1fr) 13rem; }
+    .docs-toc { display: block; border-inline-start: 1px solid var(--line); }
+    .toc-inner { position: sticky; top: 3.5rem; max-height: calc(100dvh - 3.5rem); overflow-y: auto; padding: 1.75rem 1.25rem 2.5rem; scrollbar-width: thin; }
+    .toc-h { margin: 1.5rem 0 0.625rem; font-size: var(--text-sm); font-weight: 500; }
+    .docs-toc .toc-list a { font-size: 0.8125rem; padding-block: 0.25rem; }
+    .docs-toc .toc-list .d3 a { padding-inline-start: 1.5rem; }
+    .cm-inline, .toc-m { display: none; }
+  }
+
+  /* ---------- footer of the article ---------- */
+  .doc-foot { margin-top: 3.5rem; max-width: 46rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+  .src { margin: 0; overflow-wrap: anywhere; }
+  .pager { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; margin-top: 2rem; border: 1px solid var(--line); }
+  .pg { display: grid; gap: 0.25rem; padding: 1rem 1.125rem; text-decoration: none; min-width: 0; }
+  .pg:hover { background: var(--raise); }
+  .pg-k { font-size: var(--text-sm); color: var(--muted); }
+  .pg-t { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .next { text-align: end; justify-items: end; border-inline-start: 1px solid var(--line); }
+  .next:hover :global(.chev) { transform: translateX(2px); }
+  .pg :global(.chev) { transition: transform 0.2s var(--ease-out); }
+</style>

@@ -1,0 +1,77 @@
+---
+import Seo from '../components/Seo.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Search from '../components/Search.astro';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import { BASE } from '../lib/site';
+
+export interface Props {
+  title: string;
+  description: string;
+  path: string;
+  /** The page's share image, under /og/. */
+  ogImage: string;
+  noindex?: boolean;
+}
+const props = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-base={BASE}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#faf9f6" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <Seo {...props} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header />
+    <main id="main" class="frame" tabindex="-1"><slot /></main>
+    <Footer />
+    <Search />
+    <p class="sr-only" aria-live="polite" id="copy-status"></p>
+    <script>
+      // Copy buttons on every code block: added here, so a page without JavaScript shows plain code.
+      const status = document.getElementById('copy-status');
+      document.querySelectorAll<HTMLPreElement>('main pre').forEach((pre) => {
+        const box = document.createElement('div');
+        box.className = 'code';
+        pre.replaceWith(box);
+        box.append(pre);
+        const lang = pre.dataset.language;
+        if (lang && !['plaintext', 'text', 'txt'].includes(lang)) box.dataset.lang = lang;
+        if (!navigator.clipboard) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'copy';
+        btn.textContent = 'Copy';
+        btn.setAttribute('aria-label', 'Copy code');
+        btn.addEventListener('click', async () => {
+          // The prompt ($) is not part of the command.
+          const code = (pre.querySelector('code') ?? pre).cloneNode(true) as HTMLElement;
+          code.querySelectorAll('.prompt').forEach((n) => n.remove());
+          const text = (code.textContent ?? '').replace(/\n$/, '');
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = 'Copied';
+            if (status) status.textContent = 'Copied to clipboard';
+          } catch {
+            btn.textContent = 'Failed';
+          }
+          setTimeout(() => { btn.textContent = 'Copy'; if (status) status.textContent = ''; }, 1600);
+        });
+        box.append(btn);
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip { position: absolute; inset-inline-start: -999px; top: 0.5rem; z-index: 40; padding: 0.625rem 1rem; background: var(--ink); color: var(--bg); }
+  .skip:focus { inset-inline-start: 0.5rem; }
+  main:focus { outline: none; }
+</style>
