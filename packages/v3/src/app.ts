@@ -1,4 +1,4 @@
-import { Hono, type Context as HonoContext, type MiddlewareHandler } from "hono";
+import { Hono, type Context as HonoContext, type ExecutionContext, type MiddlewareHandler } from "hono";
 import type { RouteContext } from "./context";
 import { Container, type Constructor, type Provider } from "./di";
 import { HttpError, ValidationError, type RequestPart, type ValidationIssue } from "./errors";
@@ -8,6 +8,8 @@ import type { StandardSchemaV1 } from "./standard-schema";
 import { mountMcp, type McpOptions } from "./mcp";
 import { currentStore, idFor, runInRequest, type RequestStore } from "./request-scope";
 import { isAsyncGeneratorFunction, isAsyncIterable, sseResponse } from "./streaming";
+import type { UpgradeWebSocket } from "hono/ws";
+import { webSocketHandler, type WsCtx, type WsHandlers, type WsOptions } from "./websocket";
 
 /**
  * Controllers as a list, or as a record whose keys name them. The record form
@@ -42,6 +44,11 @@ export interface RestyOptions<C extends Controllers = Controllers> {
      * marked with `mcp: true` as tools. Off unless set.
      */
     mcp?: McpOptions;
+    /**
+     * Your runtime's WebSocket upgrade helper, needed for `@Ws()` routes:
+     * `upgradeWebSocket` from `@hono/node-server`, `hono/bun`, `hono/deno` or `hono/cloudflare-workers`.
+     */
+    websocket?: UpgradeWebSocket;
     /** Called with every error that is not an HttpError, before the 500 response. */
     onError?: (error: unknown, c: HonoContext) => void;
 }
@@ -56,18 +63,25 @@ export interface ResolvedRoute {
     options: RouteOptions;
     /** True for `async *` handlers, which respond with server-sent events. */
     streaming: boolean;
+    /** True for `@Ws()` routes. */
+    websocket: boolean;
     /** Every middleware the route runs: the app's, then the controller's, then the route's own. */
     middleware: MiddlewareHandler[];
 }
 
 /** Where each handler lives: `manifest[controllerKey][methodName] = { method, path }`. JSON-safe. */
-export type Manifest = Record<string, Record<string, { method: HttpMethod; path: string }>>;
+export type Manifest = Record<string, Record<string, { method: HttpMethod; path: string; ws?: true }>>;
 
 export interface RestyApp<C extends Controllers = Controllers> {
     /** Type-only: the controllers this app was built from, for `createClient<typeof app>`. */
     readonly __controllers?: C;
     /** Web-standard handler: pass it to Bun.serve, Deno.serve, @hono/node-server or a worker. */
-    fetch: (request: Request) => Response | Promise<Response>;
+    /**
+     * The web-standard handler. Pass it to your runtime as is: the runtime's extra
+     * arguments (Node's request info, Workers' env and execution context) reach
+     * middleware as `c.env` and `c.executionCtx`.
+     */
+    fetch: (request: Request, env?: unknown, executionCtx?: ExecutionContext) => Response | Promise<Response>;
     /** Sends a request straight to the app, with no server. Handy in tests. */
     request: (input: string | Request | URL, init?: RequestInit) => Promise<Response>;
     /** Every registered route, in registration order. */
@@ -290,12 +304,31 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
                 handler: route.handler,
                 options,
                 streaming,
+                websocket: route.websocket === true,
                 middleware: [...(appOptions.middleware ?? []), ...middleware],
             });
 
             const simple =
                 !options.params && !options.query && !options.headers && !options.body &&
                 (route.method === "GET" || route.method === "HEAD");
+            if (route.websocket) {
+                if (!appOptions.websocket) {
+                    throw new TypeError(
+                        `${controller.name}.${String(route.handler)} is a @Ws() route: pass your runtime's upgradeWebSocket as the websocket option`,
+                    );
+                }
+                if (options.mcp) throw new TypeError(`${controller.name}.${String(route.handler)}: WebSocket routes can't be MCP tools`);
+                const handler = webSocketHandler(
+                    appOptions.websocket,
+                    options as WsOptions,
+                    (c) => buildContext(c, options),
+                    (ctx: WsCtx) => instance[route.handler](ctx) as WsHandlers<unknown, unknown>,
+                    (error, c) => appOptions.onError?.(error, c),
+                );
+                const on = hono.on.bind(hono) as (method: string, path: string, ...handlers: MiddlewareHandler[]) => unknown;
+                on("GET", path, ...middleware, wrap(handler));
+                continue;
+            }
             const handler: MiddlewareHandler = async (c) => {
                 // GET routes without schemas skip validation and body parsing entirely.
                 const ctx = simple ? new Context(c) : await buildContext(c, options);
@@ -343,7 +376,7 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
         const out: Manifest = {};
         for (const r of routes) {
             if (typeof r.handler !== "string") continue;
-            (out[r.key] ??= {})[r.handler] = { method: r.method, path: r.path };
+            (out[r.key] ??= {})[r.handler] = { method: r.method, path: r.path, ...(r.websocket && { ws: true as const }) };
         }
         return out;
     };
@@ -362,8 +395,12 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
 
     const unavailable = () => Response.json({ error: "Service Unavailable" }, { status: 503 });
     return {
-        fetch: (request) =>
-            closed ? unavailable() : ready ? hono.fetch(request) : init().then(() => hono.fetch(request)),
+        fetch: (request, env, executionCtx) =>
+            closed
+                ? unavailable()
+                : ready
+                  ? hono.fetch(request, env, executionCtx)
+                  : init().then(() => hono.fetch(request, env, executionCtx)),
         request: async (input, reqInit) => {
             if (closed) return unavailable();
             await init();

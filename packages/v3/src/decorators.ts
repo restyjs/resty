@@ -1,5 +1,6 @@
 import type { MiddlewareHandler } from "hono";
 import type { RouteContext } from "./context";
+import type { WsCtx, WsOptions } from "./websocket";
 import {
     addClassMiddleware,
     addMethodMiddleware,
@@ -38,6 +39,38 @@ function route(method: HttpMethod) {
 }
 
 export const Get = route("GET");
+
+/**
+ * A WebSocket route. The handler validates the upgrade request like any route,
+ * then returns `ctx.accept({ open, message, close })`. Messages are JSON, checked
+ * against `message`, and typed on both ends. Needs the app's `websocket` option.
+ *
+ * ```ts
+ * const room = { params: z.object({ room: z.string() }), message: ChatIn, send: ChatOut };
+ *
+ * @Ws("/rooms/:room", room)
+ * join(ctx: WsCtx<typeof room>) {
+ *     return ctx.accept({ message: (msg, socket) => socket.send({ echo: msg.text }) });
+ * }
+ * ```
+ */
+export function Ws<const O extends WsOptions = NoSchemas>(path = "", options?: O) {
+    return function <This, R>(
+        _target: (this: This, ctx: WsCtx<O>) => R,
+        context: ClassMethodDecoratorContext<This, (this: This, ctx: WsCtx<O>) => R>,
+    ): void {
+        if (context.static || context.private) {
+            throw new TypeError(`@Ws can only decorate public instance methods (${String(context.name)})`);
+        }
+        addRoute(context.metadata, {
+            method: "GET",
+            path,
+            handler: context.name,
+            options: (options ?? {}) as RouteOptions,
+            websocket: true,
+        });
+    };
+}
 export const Post = route("POST");
 export const Put = route("PUT");
 export const Patch = route("PATCH");
