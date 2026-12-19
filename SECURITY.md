@@ -25,6 +25,11 @@ ask otherwise.
   never sent to the client.
 - The `/docs` page loads a pinned Scalar build with a Subresource Integrity hash.
 - Streaming MCP tools stop after `maxItems` and `maxDurationMs`.
+- The MCP endpoint refuses browser origins that aren't listed, except same-origin calls to a loopback host,
+  which blocks DNS rebinding.
+- WebSocket upgrades from another origin are refused, which blocks cross-site WebSocket hijacking.
+- `rateLimit({ trustProxy })` reads `X-Forwarded-For` from the right, so clients can't choose their own key.
+- The typed client refuses `.` and `..` path params, which would otherwise point a call at another route.
 
 Things v3 leaves to you, with recipes in packages/v3/README.md: CORS, security headers
 (`hono/secure-headers`), request timeouts (`hono/timeout`), and TLS.

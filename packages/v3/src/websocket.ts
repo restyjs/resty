@@ -14,6 +14,13 @@ export interface WsOptions extends Omit<RouteSchemas, "body"> {
     send?: StandardSchemaV1;
     summary?: string;
     description?: string;
+    /**
+     * Browser origins allowed to open this socket. Browsers attach cookies to WebSocket
+     * upgrades from any site, so without this check another site could open an authenticated
+     * socket (cross-site WebSocket hijacking). Default: the same origin as the request.
+     * Clients that send no Origin header, such as servers and CLIs, are always allowed.
+     */
+    origins?: string[];
 }
 
 type Out<S, K extends "message" | "send", Fallback> = S extends { [P in K]: infer X }
@@ -74,6 +81,10 @@ export function webSocketHandler(
     return async (c) => {
         if (c.req.header("upgrade")?.toLowerCase() !== "websocket") {
             throw new HttpError(426, "Upgrade Required", undefined, { Upgrade: "websocket" });
+        }
+        const origin = c.req.header("origin");
+        if (origin && !(options.origins ?? [new URL(c.req.url).origin]).includes(origin)) {
+            throw new HttpError(403, "Origin not allowed");
         }
         const ctx = (await makeContext(c)) as WsCtx;
         ctx.accept = (h) => h;

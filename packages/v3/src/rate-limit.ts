@@ -44,8 +44,12 @@ export interface RateLimitOptions {
      * Return e.g. a user id from a guard to limit per account.
      */
     key?: (c: HonoContext) => Awaitable<string>;
-    /** Read the client IP from `X-Forwarded-For`. Only enable behind a proxy that sets it. Default false. */
-    trustProxy?: boolean;
+    /**
+     * Read the client IP from `X-Forwarded-For`, which only your own proxies can be trusted to set.
+     * `true` trusts one proxy; a number trusts that many. The IP is taken that many entries from the
+     * right, since anything further left was sent by the client and can be forged. Default false.
+     */
+    trustProxy?: boolean | number;
     /** Policy name in the `RateLimit` headers. Defaults to `default`. */
     name?: string;
     store?: RateLimitStore;
@@ -54,14 +58,29 @@ export interface RateLimitOptions {
 }
 
 /** The client's IP address, from the runtime's connection info when it exposes it. */
-function clientIp(c: HonoContext, trustProxy: boolean): string {
-    if (trustProxy) {
-        const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+export function clientIp(c: HonoContext, trustProxy: boolean | number = false): string {
+    const hops = trustProxy === true ? 1 : trustProxy === false ? 0 : Math.max(0, Math.floor(trustProxy));
+    if (hops > 0) {
+        const chain = c.req.header("x-forwarded-for")?.split(",").map((ip) => ip.trim()).filter(Boolean) ?? [];
+        // Each trusted proxy appends the address it saw, so the client is `hops` entries from the right.
+        const forwarded = chain[chain.length - hops] ?? chain[0];
         if (forwarded) return forwarded;
     }
-    const env = c.env as { incoming?: { socket?: { remoteAddress?: string } }; remoteAddr?: { hostname?: string } } | undefined;
-    // @hono/node-server exposes the Node request as env.incoming; Deno.serve passes remoteAddr.
-    return env?.incoming?.socket?.remoteAddress ?? env?.remoteAddr?.hostname ?? "unknown";
+    const env = c.env as
+        | {
+              incoming?: { socket?: { remoteAddress?: string } };
+              remoteAddr?: { hostname?: string };
+              requestIP?: (request: Request) => { address: string } | null;
+          }
+        | undefined;
+    // @hono/node-server exposes the Node request as env.incoming; Deno.serve passes remoteAddr;
+    // Bun passes its server, which has requestIP().
+    return (
+        env?.incoming?.socket?.remoteAddress ??
+        env?.remoteAddr?.hostname ??
+        (typeof env?.requestIP === "function" ? env.requestIP(c.req.raw)?.address : undefined) ??
+        "unknown"
+    );
 }
 
 /**

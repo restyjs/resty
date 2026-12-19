@@ -259,6 +259,22 @@ describe("MCP transport rules", () => {
         expect(sameOrigin.status).toBe(200);
     });
 
+    it("blocks DNS rebinding: same-origin browser calls need a loopback host or an allow list", async () => {
+        const app = makeApp();
+        // A rebinding page at evil.example sends a matching Origin and Host.
+        const rebound = await app.request("http://evil.example/mcp", {
+            method: "POST",
+            headers: {
+                origin: "http://evil.example",
+                "content-type": "application/json",
+                accept: "application/json, text/event-stream",
+                "mcp-protocol-version": "2026-07-28",
+            },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+        });
+        expect(rebound.status).toBe(403);
+    });
+
     it("rejects batches and malformed JSON", async () => {
         const app = makeApp();
         expect((await legacy(app, [{ jsonrpc: "2.0", id: 1, method: "ping" }])).status).toBe(400);
