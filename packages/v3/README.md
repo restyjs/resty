@@ -1,7 +1,7 @@
 # Resty.js v3
 
-> Status: **release candidate**. Install it with `npm install @restyjs/core@next`. Version 2 stays on
-> `latest` (`@restyjs/core@2`) and is in maintenance mode. See [API.md](./API.md) for what is stable.
+> Status: **stable**. Install it with `npm install @restyjs/core`. Version 2 is in maintenance mode and stays
+> installable as `@restyjs/core@2`. See [API.md](./API.md) for what is stable and what is experimental.
 >
 > Documentation: [restyjs.github.io](https://restyjs.github.io/) (source in [docs/](../../docs)).
 
@@ -51,8 +51,8 @@ export default { fetch: app.fetch }; // Bun, Workers; or serve(app) from @hono/n
 ## Start a project
 
 ```sh
-npm create @restyjs@next my-api
-# or by hand: npm install @restyjs/core@next hono zod
+npm create @restyjs my-api
+# or by hand: npm install @restyjs/core hono zod
 ```
 
 The starter is a small notes API with a `bearer()` guard, OpenAPI docs at `/docs`, MCP tools and tests through

@@ -2,7 +2,7 @@
 
 The v3 workspace package (`@restyjs/v3`) is published as **`@restyjs/core` 3.x**. The starter (`packages/create-resty`) is published as **`@restyjs/create`**. `scripts/release-v3.mjs` stages both packages under `.release/` with their public names. The [Release v3](../../.github/workflows/release-v3.yml) workflow builds them, tests them and publishes them.
 
-Pre-releases such as `3.0.0-rc.1` go to the `next` dist-tag, and `latest` keeps pointing at v2 until 3.0.0.
+Pre-releases such as `3.0.0-rc.1` go to the `next` dist-tag. Stable versions go to `latest`; v2 stays installable as `@restyjs/core@2`.
 
 ## How publishing is authenticated
 

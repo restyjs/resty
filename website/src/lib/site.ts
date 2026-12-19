@@ -7,7 +7,7 @@ export const REPO = 'https://github.com/restyjs/resty';
 export const ORIGIN = 'https://restyjs.github.io';
 export const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 export const SITE_URL = ORIGIN + BASE;
-export const INSTALL = 'npm create @restyjs@next my-api';
+export const INSTALL = 'npm create @restyjs my-api';
 
 /** A site path with the base in front: url('/docs') is '/docs', or '/preview/docs' with DOCS_BASE=/preview. Leaves full URLs and #fragments alone. */
 export const url = (path: string) => (/^(https?:|mailto:|#)/.test(path) ? path : BASE + (path === '/' ? '/' : path));

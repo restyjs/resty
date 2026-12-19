@@ -4,13 +4,13 @@ Resty is a TypeScript framework for HTTP APIs: controllers with standard decorat
 that runs on Node, Bun, Deno and the edge. One set of schemas validates requests, types your handlers, writes
 your OpenAPI document, powers a typed client and describes tools for AI agents.
 
-These pages are the guide for **Resty v3**, published as `@restyjs/core@next`. Version 2 is in maintenance
+These pages are the guide for **Resty v3**, published as `@restyjs/core`. Version 2 is in maintenance
 mode; see [Resty v2](v2.md) and the [migration guide](migration.md).
 
 ## Start here
 
 - [Why Resty](why.md): what it is for, and how it compares with NestJS, Hono and Express.
-- [Getting started](getting-started.md): `npm create @restyjs@next`, or add Resty to a project by hand.
+- [Getting started](getting-started.md): `npm create @restyjs`, or add Resty to a project by hand.
 - [Runtimes and deployment](runtimes.md): Node, Bun, Deno, Workers and containers.
 
 ## Essentials

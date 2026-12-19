@@ -1,7 +1,7 @@
 # Starter: notes API
 
 ```sh
-npm create @restyjs@next my-api
+npm create @restyjs my-api
 cd my-api && npm install
 npm run dev   # http://localhost:3000, API docs at /docs
 npm test

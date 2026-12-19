@@ -2,8 +2,8 @@
 
 Typed HTTP APIs in TypeScript with Nest-style controllers, built on web standards.
 
-> **Status:** v3 is a **release candidate**: `npm install @restyjs/core@next`. Version 2 stays on `latest`
-> (`@restyjs/core@2`) and is in maintenance mode until 3.0.0 ships. Docs: [restyjs.github.io](https://restyjs.github.io/).
+> **Status:** v3 is **stable**: `npm install @restyjs/core`. Version 2 is in maintenance mode and stays installable
+> as `@restyjs/core@2`. Docs: [restyjs.github.io](https://restyjs.github.io/).
 
 - **Standard TC39 decorators.** No `experimentalDecorators`, no `reflect-metadata`.
 - **Runs anywhere `fetch` does.** Built on [Hono](https://hono.dev): Node 22+, Bun, Deno and Cloudflare Workers,
@@ -42,11 +42,11 @@ export default { fetch: app.fetch }; // Bun, Workers; or serve(app) from @hono/n
 ## Get started
 
 ```sh
-npm create @restyjs@next my-api
+npm create @restyjs my-api
 ```
 
 The starter is a small notes API with auth, OpenAPI docs at `/docs`, MCP tools and tests through the typed client.
-To add Resty to an existing project: `npm install @restyjs/core@next hono zod`.
+To add Resty to an existing project: `npm install @restyjs/core hono zod`.
 
 ## Learn more
 

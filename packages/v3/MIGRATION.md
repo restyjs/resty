@@ -150,7 +150,7 @@ Every v2 plugin has a v3 replacement, and none of them is a separate package any
 | `@restyjs/postman` | Import `/openapi.json` into Postman, Insomnia or Bruno, which all read OpenAPI 3.1 |
 | `@restyjs/testing` | `testApp()` from `@restyjs/core/testing` |
 | `@restyjs/prisma`, `@restyjs/typeorm` | A class with `onInit` and `onDestroy` (see [Databases](#databases) below) |
-| `@restyjs/cli` | `npm create @restyjs@next my-api` |
+| `@restyjs/cli` | `npm create @restyjs my-api` |
 
 **`@restyjs/jwt`** becomes the `jwt()` guard. `JWTConfiguration({ secret, signOptions })` turns into
 `jwt({ secret, expiresIn, issuer, audience })`, `ValidateJWT` into `@Use(auth)`, `req.token` into

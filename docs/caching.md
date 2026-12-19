@@ -1,6 +1,6 @@
 # Caching
 
-> **Experimental.** Caching is new in 3.0.0-rc.2 and [experimental](api/README.md#experimental): its options may change with feedback.
+> **Experimental.** Caching is [experimental](api/README.md#experimental): its options may change with feedback.
 
 Resty has two caches: `cache()` keeps whole responses, and `Cache` keeps values inside your services. Both use an
 in-memory LRU by default and can share a Redis or Valkey store across instances.
