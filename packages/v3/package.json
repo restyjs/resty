@@ -2,7 +2,7 @@
   "name": "@restyjs/v3",
   "version": "0.0.0",
   "private": true,
-  "description": "Prototype of Resty.js v3: standard decorators, web-standard Request/Response, Standard Schema validation",
+  "description": "Typed HTTP APIs on web standards: TC39 decorators, Standard Schema validation, OpenAPI, typed client, MCP. Runs on Node, Bun, Deno and edge runtimes.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -40,7 +40,7 @@
     "test:runtime": "tsx runtime/smoke.ts"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "dependencies": {
     "hono": "^5.0.3"

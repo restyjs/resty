@@ -58,8 +58,11 @@ the typed client.
 
 ## Runtimes
 
+Supported: Node 22 and 24, Bun, Deno 2, and fetch-based edge runtimes. See [API.md](./API.md) for the support and
+versioning policy, and which APIs are stable or experimental.
+
 `app.fetch` is a standard `(Request) => Response` handler. Every pull request runs
-[runtime/smoke.ts](./runtime/smoke.ts) on Node 20, Node 24, Bun and Deno against a real server: decorators compiled
+[runtime/smoke.ts](./runtime/smoke.ts) on Node 22, Node 24, Bun and Deno against a real server: decorators compiled
 by each runtime, guards, validation, body limits, SSE, MCP, WebSockets and the typed client.
 
 ```ts

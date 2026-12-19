@@ -53,6 +53,7 @@ export const Get = route("GET");
  *     return ctx.accept({ message: (msg, socket) => socket.send({ echo: msg.text }) });
  * }
  * ```
+ * @experimental May change in a minor release; see API.md.
  */
 export function Ws<const O extends WsOptions = NoSchemas>(path = "", options?: O) {
     return function <This, R>(

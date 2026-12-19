@@ -30,6 +30,7 @@ type Documented = MiddlewareHandler & { [DOCS]?: MiddlewareDocs };
  *     security: { name: "jwt", scheme: { type: "http", scheme: "bearer", bearerFormat: "JWT" } },
  * });
  * ```
+ * @experimental May change in a minor release; see API.md.
  */
 export function documented<M extends MiddlewareHandler>(middleware: M, docs: MiddlewareDocs): M {
     const target = middleware as M & Documented;
