@@ -118,6 +118,8 @@ export interface CacheOptions {
  *
  * const user = await this.cache.wrap(`user:${id}`, () => this.users.find(id), 60);
  * ```
+ *
+ * @experimental May change in a minor release; see API.md.
  */
 export class Cache {
     readonly store: CacheStore;
@@ -220,6 +222,8 @@ interface CachedResponse {
  * @Post("/")
  * async create() { ...; await listCache.invalidate("/todos"); }
  * ```
+ *
+ * @experimental May change in a minor release; see API.md.
  */
 export function cache(options: ResponseCacheOptions): ResponseCache {
     const { ttl } = options;

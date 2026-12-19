@@ -6,7 +6,7 @@ import { z } from "zod";
 import {
     Controller,
     Get,
-    MemoryStore,
+    MemoryRateLimitStore,
     Post,
     Use,
     apiKey,
@@ -137,7 +137,7 @@ describe("apiKey()", () => {
 describe("rateLimit()", () => {
     function build(now: { t: number }) {
         @Controller()
-        @Use(rateLimit({ limit: 2, window: 60, key: (c) => c.req.header("x-client") ?? "anon", store: new MemoryStore(() => now.t) }))
+        @Use(rateLimit({ limit: 2, window: 60, key: (c) => c.req.header("x-client") ?? "anon", store: new MemoryRateLimitStore(() => now.t) }))
         class Api {
             @Get("/ping")
             ping() {

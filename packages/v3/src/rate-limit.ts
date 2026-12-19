@@ -11,7 +11,7 @@ export interface RateLimitStore {
 }
 
 /** Fixed-window counters in memory, for a single process. */
-export class MemoryStore implements RateLimitStore {
+export class MemoryRateLimitStore implements RateLimitStore {
     private readonly windows = new Map<string, { count: number; resetAt: number }>();
     private nextSweep = 0;
 
@@ -95,7 +95,7 @@ export function clientIp(c: HonoContext, trustProxy: boolean | number = false): 
 export function rateLimit(options: RateLimitOptions): MiddlewareHandler {
     const { limit, window } = options;
     if (!(limit > 0) || !(window > 0)) throw new RangeError("rateLimit: limit and window must be positive");
-    const store = options.store ?? new MemoryStore();
+    const store = options.store ?? new MemoryRateLimitStore();
     const name = JSON.stringify(options.name ?? "default");
     const policy = `${name};q=${limit};w=${window}`;
     const trustProxy = options.trustProxy ?? false;

@@ -485,3 +485,20 @@ describe("app.fetch", () => {
         expect(await res.json()).toEqual({ region: "eu" });
     });
 });
+
+describe("app.openapi()", () => {
+    @Controller("/x")
+    class X {
+        @Get()
+        get() {
+            return 1;
+        }
+    }
+
+    it("defaults to the app's openapi options and needs info otherwise", () => {
+        const served = resty({ controllers: [X], openapi: { info: { title: "Served", version: "2" } } });
+        expect((served.openapi() as { info: { title: string } }).info.title).toBe("Served");
+        expect((served.openapi({ info: { title: "Other", version: "3" } }) as { info: { title: string } }).info.title).toBe("Other");
+        expect(() => resty({ controllers: [X] }).openapi()).toThrow(/info/);
+    });
+});

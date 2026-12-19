@@ -109,7 +109,6 @@ export type Manifest = Record<string, Record<string, { method: HttpMethod; path:
 export interface RestyApp<C extends Controllers = Controllers> {
     /** Type-only: the controllers this app was built from, for `createClient<typeof app>`. */
     readonly __controllers?: C;
-    /** Web-standard handler: pass it to Bun.serve, Deno.serve, @hono/node-server or a worker. */
     /**
      * The web-standard handler. Pass it to your runtime as is: the runtime's extra
      * arguments (Node's request info, Workers' env and execution context) reach
@@ -123,7 +122,11 @@ export interface RestyApp<C extends Controllers = Controllers> {
     container: Container;
     /** The underlying Hono app, for anything resty does not wrap. */
     hono: Hono;
-    openapi: (options: OpenAPIOptions) => Record<string, unknown>;
+    /**
+     * The OpenAPI document. Uses the `openapi` options given to `resty()`; pass options to override
+     * them, or to build a document for an app that doesn't serve one (`info` is then required).
+     */
+    openapi: (options?: Partial<OpenAPIOptions>) => Record<string, unknown>;
     /**
      * Runs every `onInit()` hook. Called for you before the first request, so
      * calling it yourself is only needed to fail fast at startup. Safe to call twice.
@@ -396,7 +399,11 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
 
     hono.notFound((c) => sendError(c, options.errorFormat, 404, "Not Found"));
 
-    const openapi = (opts: OpenAPIOptions) => buildOpenAPI(routes, { errorFormat: options.errorFormat, ...opts });
+    const openapi = (opts?: Partial<OpenAPIOptions>) => {
+        const merged = { ...options.openapi, ...opts };
+        if (!merged.info) throw new TypeError("app.openapi(): pass { info }, or set openapi in resty()");
+        return buildOpenAPI(routes, { errorFormat: options.errorFormat, ...(merged as OpenAPIOptions) });
+    };
     if (options.openapi) {
         const doc = openapi(options.openapi);
         const specPath = options.openapi.path ?? "/openapi.json";

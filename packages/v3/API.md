@@ -45,7 +45,9 @@ Dropping a Node version happens only in a major release, and only after it reach
 | `HttpError`, `ValidationError`, `BadRequest`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict` | Errors that become responses |
 | `ValidationIssue`, `RequestPart`, `ErrorFormat`, `errorBody`, `errorResponse` | Error shapes, for custom middleware that answers like resty does |
 | `bearer`, `apiKey`, `Guard`, `BearerOptions`, `ApiKeyOptions`, `Verify`, `HasContext` | Auth guards |
-| `rateLimit`, `clientIp`, `MemoryStore`, `RateLimitOptions`, `RateLimitStore` | Rate limiting |
+| `rateLimit`, `clientIp`, `MemoryRateLimitStore`, `RateLimitOptions`, `RateLimitStore` | Rate limiting |
+| `jwt`, `JwtGuard`, `JwtOptions`, `JwtSecretOptions`, `JwtKeyPairOptions`, `JwtJwksOptions`, `JwtClaims`, `JwtKey` | JWT guard and signing |
+| `loadEnv`, `EnvError`, `LoadEnvOptions` | Configuration from the environment |
 | `sse`, `SseEvent`, `SseOptions`, `sseResponse` | Server-sent events |
 | `RequestValue`, `currentContext`, `requestId` | Request scope |
 | `toJSONSchema`, `JSONSchema`, `JSONSchemaConverter`, `OpenAPIOptions`, `StandardSchemaV1` | Schemas and docs options |
@@ -58,6 +60,11 @@ Dropping a Node version happens only in a major release, and only after it reach
 
 `testApp`, `TestApp`, `TestAppOptions`.
 
+### `@restyjs/core/password`
+
+`hashPassword`, `verifyPassword`, `needsRehash`, `PasswordOptions`. The hash string format is part of the API:
+hashes made by any 3.x release verify in every later one.
+
 ## Experimental
 
 | Export | Why it may change |
@@ -65,10 +72,7 @@ Dropping a Node version happens only in a major release, and only after it reach
 | `resty({ mcp })`, `McpOptions`, `McpToolOptions`, route option `mcp`, `MCP_MODERN_VERSIONS`, `MCP_LEGACY_VERSIONS` | MCP releases a new protocol version every few months |
 | `Ws`, `WsCtx`, `WsOptions`, `WsHandlers`, `WsSocket`, `resty({ websocket })`, client `ClientSocket` | Young API; may gain AsyncAPI docs and backpressure |
 | `otel` (`@restyjs/core/otel`), `OtelOptions` | Follows OpenTelemetry's HTTP semantic conventions |
-| `cache`, `Cache`, `MemoryCache`, `RedisCache`, `CacheStore`, `CacheOptions`, `ResponseCache`, `ResponseCacheOptions`, `RedisLike` | New in rc.2; options may change with feedback |
-| `jwt`, `JwtGuard`, `JwtOptions`, `JwtSecretOptions`, `JwtKeyPairOptions`, `JwtJwksOptions`, `JwtClaims`, `JwtKey` | New in rc.2 |
-| `loadEnv`, `EnvError`, `LoadEnvOptions` | New in rc.2 |
-| `hashPassword`, `verifyPassword`, `needsRehash`, `PasswordOptions` (`@restyjs/core/password`) | New in rc.2; the hash format is stable, options may grow |
+| `cache`, `Cache`, `MemoryCache`, `RedisCache`, `CacheStore`, `CacheOptions`, `ResponseCache`, `ResponseCacheOptions`, `RedisLike` | New in 3.0; key and store options may change with feedback |
 | `documented`, `MiddlewareDocs`, `SecurityScheme` | May merge into a broader middleware metadata API |
 | `buildOpenAPI`, `ResolvedRoute`, `app.routes` | Exposes internals; `app.openapi()` is the stable way to get the document |
 
