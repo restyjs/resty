@@ -106,7 +106,16 @@ const escapeHtml = (s: string) =>
     s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
 
 /** An HTML page that renders the OpenAPI document with Scalar's API reference, loaded from a CDN. */
-export function docsPage(title: string, specUrl: string): string {
+/**
+ * The API reference script. Pinned to one version with Subresource Integrity, so a
+ * compromised or changed CDN file is refused by the browser instead of run on your origin.
+ */
+export const SCALAR_SCRIPT = {
+    src: "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.89.0/dist/browser/standalone.js",
+    integrity: "sha384-xe2T/vWpnA8/GyHv6E94/qAF/Ajwj9UzVI2Q5fRon0voFzu5RRIIc+3+XDsFp5zB",
+};
+
+export function docsPage(title: string, specUrl: string, script: { src: string; integrity?: string } = SCALAR_SCRIPT): string {
     return `<!doctype html>
 <html>
   <head>
@@ -116,7 +125,7 @@ export function docsPage(title: string, specUrl: string): string {
   </head>
   <body>
     <script id="api-reference" data-url="${escapeHtml(specUrl)}"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+    <script src="${escapeHtml(script.src)}"${script.integrity ? ` integrity="${escapeHtml(script.integrity)}"` : ""} crossorigin="anonymous"></script>
   </body>
 </html>`;
 }

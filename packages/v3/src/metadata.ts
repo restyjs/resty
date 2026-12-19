@@ -26,6 +26,8 @@ export interface RouteOptions extends RouteSchemas {
     summary?: string;
     description?: string;
     tags?: string[];
+    /** Largest request body this route accepts, in bytes; `false` for no limit. Defaults to the app's `bodyLimit`. */
+    bodyLimit?: number | false;
     /** Expose this route as an MCP tool for AI agents. Needs the app's `mcp` option. */
     mcp?: boolean | McpToolOptions;
 }

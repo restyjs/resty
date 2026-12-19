@@ -11,8 +11,10 @@ import type { Hono, Context as HonoContext, MiddlewareHandler } from "hono";
 import type { ResolvedRoute } from "./app";
 import { toJSONSchema, type JSONSchema, type JSONSchemaConverter } from "./json-schema";
 import type { McpToolOptions } from "./metadata";
+import { HttpError } from "./errors";
 import { requestId } from "./request-scope";
 import { parseSse } from "./sse-parse";
+import { limitBody } from "./body-limit";
 
 export const MODERN_VERSIONS = ["2026-07-28"] as const;
 export const LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"] as const;
@@ -53,6 +55,8 @@ export interface McpOptions {
      * app starts, so the default is 5 minutes.
      */
     listTtlMs?: number;
+    /** Largest JSON-RPC message accepted, in bytes. Default 1 MiB. */
+    bodyLimit?: number | false;
     toJSONSchema?: JSONSchemaConverter;
 }
 
@@ -267,8 +271,10 @@ export function mountMcp(
 
         let msg: { jsonrpc?: string; id?: JsonRpcId; method?: string; params?: Record<string, unknown> };
         try {
+            limitBody(c, options.bodyLimit ?? 1_048_576);
             msg = await c.req.json();
-        } catch {
+        } catch (error) {
+            if (error instanceof HttpError) return fail(c, null, ERR.invalidRequest, error.message, error.status);
             return fail(c, null, ERR.parse, "Parse error", 400);
         }
         if (!msg || typeof msg !== "object" || Array.isArray(msg) || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") {
