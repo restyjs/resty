@@ -35,6 +35,19 @@ const ERR = {
     unsupportedVersion: -32022,
 };
 
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * The MCP spec asks servers to validate Origin against DNS rebinding. A rebinding page sends
+ * a matching Origin and Host, so "same origin" alone proves nothing: without an explicit
+ * list, only loopback servers accept same-origin browser calls.
+ */
+function originAllowed(origin: string, requestUrl: string, allowed: string[] | undefined): boolean {
+    if (allowed) return allowed.includes(origin);
+    const url = new URL(requestUrl);
+    return origin === url.origin && LOOPBACK.has(url.hostname);
+}
+
 export interface McpOptions {
     /** Endpoint path. Default `/mcp`. */
     path?: string;
@@ -45,7 +58,10 @@ export interface McpOptions {
     instructions?: string;
     /**
      * Origins allowed to call the endpoint from a browser. Requests without an
-     * Origin header (most agents) are always allowed. Default: same origin only.
+     * Origin header (most agents) are always allowed. Default: only same-origin
+     * requests to a loopback host (localhost, 127.0.0.1, [::1]). Other browser
+     * origins must be listed, because a same-origin check based on the Host header
+     * can't stop DNS rebinding.
      */
     allowedOrigins?: string[];
     /** Request headers copied onto the route request a tool call makes. Default: authorization, cookie. */
@@ -265,8 +281,9 @@ export function mountMcp(
     hono.post(path, wrap(async (c) => {
         const origin = c.req.header("origin");
         if (origin) {
-            const allowed = options.allowedOrigins ?? [new URL(c.req.url).origin];
-            if (!allowed.includes(origin)) return fail(c, null, ERR.invalidRequest, "Origin not allowed", 403);
+            if (!originAllowed(origin, c.req.url, options.allowedOrigins)) {
+                return fail(c, null, ERR.invalidRequest, "Origin not allowed", 403);
+            }
         }
 
         let msg: { jsonrpc?: string; id?: JsonRpcId; method?: string; params?: Record<string, unknown> };

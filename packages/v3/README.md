@@ -133,8 +133,9 @@ resty({
   on `2025-03-26` to `2025-11-25`. Tested against the official TypeScript SDK client.
 - **Traces connect.** `traceparent`, `tracestate` and `baggage` from a request's `_meta` reach the route as W3C
   headers, so with `otel()` an agent's trace continues into your handlers.
-- **Safety:** browser `Origin`s other than your own are refused (`allowedOrigins` to widen). Routes with header
-  schemas can't be tools.
+- **Safety:** browser calls are refused unless their `Origin` is in `allowedOrigins`. Without a list, only
+  same-origin calls to a loopback host (`localhost`, `127.0.0.1`, `[::1]`) pass, which blocks DNS rebinding
+  against a local server. Agents send no `Origin` and are always allowed. Routes with header schemas can't be tools.
 
 ## Auth, rate limits and other middleware
 
@@ -167,7 +168,8 @@ class TodoController {
 - **Rate limits.** `rateLimit()` counts fixed windows per client IP, user or any key, sends the IETF
   `RateLimit-Policy` and `RateLimit` headers, and answers 429 with `Retry-After`. The default store is in
   memory; implement `RateLimitStore` over Redis to share limits across instances. Behind a proxy, set
-  `trustProxy: true` to key by `X-Forwarded-For`.
+  `trustProxy: true` (one proxy) or the number of proxies, and the IP is read that many entries from the right of
+  `X-Forwarded-For`, so a client can't forge it. On Cloudflare Workers, pass `key: (c) => c.req.header("cf-connecting-ip")`.
 - **Docs for free.** Guards add `security` and `components.securitySchemes` to the OpenAPI document, plus
   401/403/429 responses. Wrap any other middleware with `documented()` to do the same:
 
@@ -284,6 +286,8 @@ resty({ controllers: { chat: ChatController }, websocket: upgradeWebSocket });
 - **Typed client:** `const chat = api.chat.join({ params: { room: "general" } })` returns a socket whose `send()`
   takes the message schema's input and which you `for await` to receive `send` messages. Browsers can't set
   headers on a WebSocket, so authenticate with a cookie or query parameter.
+- **Origin check.** Browsers send cookies with WebSocket upgrades from any site, so upgrades from another origin are
+  refused with 403. List extra origins with the `origins` option. Clients that send no `Origin` (servers, CLIs) pass.
 
 ## Limits and security defaults
 

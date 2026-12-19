@@ -205,3 +205,34 @@ describe("Hono middleware recipes", () => {
         expect(doc.paths["/private"]!.get!.security).toEqual([{ jwt: [] }]);
     });
 });
+
+describe("security review fixes", () => {
+    it("rateLimit({ trustProxy }) reads X-Forwarded-For from the right, so clients can't forge their IP", async () => {
+        const { Hono } = await import("hono");
+        const { clientIp } = await import("./rate-limit");
+        const ipOf = async (xff: string, trust: boolean | number) => {
+            const app = new Hono().get("/", (c) => c.text(clientIp(c, trust)));
+            return (await app.request("/", { headers: { "x-forwarded-for": xff } })).text();
+        };
+        // The client sent "1.1.1.1"; our proxy appended the address it really saw.
+        expect(await ipOf("1.1.1.1, 203.0.113.9", true)).toBe("203.0.113.9");
+        // Two trusted proxies: the client is the second entry from the right.
+        expect(await ipOf("1.1.1.1, 203.0.113.9, 10.0.0.2", 2)).toBe("203.0.113.9");
+        expect(await ipOf("1.1.1.1", false)).toBe("unknown");
+    });
+
+    it("the typed client refuses . and .. path params instead of calling another route", async () => {
+        const { createClient } = await import("./client");
+        @Controller("/todos")
+        class Todos {
+            @Get("/:id")
+            get(ctx: Ctx) {
+                return { id: (ctx.params as { id: string }).id };
+            }
+        }
+        const app = resty({ controllers: { todos: Todos } });
+        const client = createClient<typeof app>({ baseUrl: "http://x", manifest: app.manifest(), fetch: (r) => app.fetch(r) });
+        await expect(client.todos.get({ params: { id: ".." } })).rejects.toThrow(`Path param "id" can't be ".."`);
+        await expect(client.todos.get({ params: { id: "a.b" } })).resolves.toEqual({ id: "a.b" });
+    });
+});

@@ -156,7 +156,10 @@ function buildUrl(baseUrl: string, path: string, input: RawInput): string {
     const filled = path.replace(/:([A-Za-z0-9_]+)/g, (_, name: string) => {
         const value = input.params?.[name];
         if (value === undefined) throw new TypeError(`Missing path param "${name}" for ${path}`);
-        return encodeURIComponent(String(value));
+        const encoded = encodeURIComponent(String(value));
+        // "." and ".." survive encoding (URLs treat %2E%2E as ".." too) and would point the call at another route.
+        if (encoded === "." || encoded === "..") throw new TypeError(`Path param "${name}" can't be "${encoded}"`);
+        return encoded;
     });
     const url = new URL(filled.replace(/^\//, ""), baseUrl.endsWith("/") ? baseUrl : baseUrl + "/");
     for (const [key, value] of Object.entries(input.query ?? {})) {

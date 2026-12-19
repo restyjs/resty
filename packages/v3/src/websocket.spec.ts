@@ -120,6 +120,22 @@ describe("@Ws()", () => {
         expect(app.manifest().chat!.join).toEqual({ method: "GET", path: "/chat/rooms/:room", ws: true });
     });
 
+    it("refuses upgrades from other origins (cross-site WebSocket hijacking)", async () => {
+        const open = (origin: string) =>
+            new Promise<number | "open">((resolve) => {
+                const ws = new NodeWebSocket(`${base.replace("http", "ws")}/chat/rooms/r4`, {
+                    headers: { "x-api-key": "secret", origin },
+                });
+                ws.on("open", () => {
+                    ws.close();
+                    resolve("open");
+                });
+                ws.on("unexpected-response", (_req, res) => resolve(res.statusCode ?? 0));
+            });
+        expect(await open("https://evil.example")).toBe(403);
+        expect(await open(base)).toBe("open");
+    });
+
     it("requires the websocket option and stays out of OpenAPI", () => {
         expect(() => resty({ controllers: { chat: Chat } })).toThrow("pass your runtime's upgradeWebSocket");
         const doc = app.openapi({ info: { title: "t", version: "1" } }) as { paths: object };
