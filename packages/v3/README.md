@@ -124,11 +124,17 @@ resty({
   destructive, idempotent) from the HTTP method.
 - **A tool call is a real request to the route,** so validation, middleware and auth all apply. `authorization`
   and `cookie` are forwarded, and validation errors come back as tool errors the model can correct.
+- **Streaming routes are tools too.** An `async *` route's items are collected into one result. If the client
+  sends a `progressToken`, each item also arrives as a `notifications/progress` message on the response stream.
+  Agents need results that end, so collection stops at `maxItems` (default 100) or `maxDurationMs` (default 30s),
+  and the route's generator is cancelled.
 - **Current spec, with backward compatibility.** Stateless MCP `2026-07-28` (`server/discover`, header validation,
-  no sessions) plus `initialize`-based clients on `2025-03-26` to `2025-11-25`. Tested against the official
-  TypeScript SDK client.
-- **Safety:** browser `Origin`s other than your own are refused (`allowedOrigins` to widen). Streaming routes and
-  routes with header schemas can't be tools yet.
+  no sessions, cacheable `tools/list` with `ttlMs`, `serverInfo` on every result) plus `initialize`-based clients
+  on `2025-03-26` to `2025-11-25`. Tested against the official TypeScript SDK client.
+- **Traces connect.** `traceparent`, `tracestate` and `baggage` from a request's `_meta` reach the route as W3C
+  headers, so with `otel()` an agent's trace continues into your handlers.
+- **Safety:** browser `Origin`s other than your own are refused (`allowedOrigins` to widen). Routes with header
+  schemas can't be tools.
 
 ## Auth, rate limits and other middleware
 

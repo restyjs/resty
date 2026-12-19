@@ -24,7 +24,8 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 - [x] [Migration guide](./MIGRATION.md) from v2, including running v3 inside an existing Express app ([#481](https://github.com/restyjs/resty/pull/481))
 - [x] `create-resty` starter: a notes API with auth, docs, MCP and typed-client tests ([#482](https://github.com/restyjs/resty/pull/482))
 - [x] OpenTelemetry tracing: `otel()` server spans named by route, with W3C trace context ([#483](https://github.com/restyjs/resty/pull/483))
-- [x] Benchmarks in CI on Node 22 and 24, failing on regressions relative to Hono
+- [x] Benchmarks in CI on Node 22 and 24, failing on regressions relative to Hono ([#484](https://github.com/restyjs/resty/pull/484))
+- [x] MCP: streaming routes as tools with progress notifications, cacheable `tools/list`, `_meta` trace context
 
 ## Next
 
@@ -35,6 +36,6 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 ## Ideas to evaluate
 
 - Make request scope cheaper on Node 22, or turn it on automatically only when it is used.
-- MCP: streaming tool results (progress notifications), `subscriptions/listen`, resources and prompts.
+- MCP: `subscriptions/listen`, resources and prompts, the MRTR `input_required` pattern for confirmations.
 - Typed WebSockets.
 - Contract-first mode: generate controller stubs from an OpenAPI document.
