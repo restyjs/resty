@@ -4,5 +4,8 @@
         "emitDecoratorMetadata": true,
         "experimentalDecorators": true,
         "useDefineForClassFields": false
-    }
+    },
+    "include": [
+        "src"
+    ]
 }

@@ -1,0 +1,190 @@
+import { Hono, type Context as HonoContext, type MiddlewareHandler } from "hono";
+import type { RouteContext } from "./context";
+import { Container, type Constructor, type Provider } from "./di";
+import { HttpError, ValidationError, type RequestPart, type ValidationIssue } from "./errors";
+import { readMetadata, type HttpMethod, type RouteOptions } from "./metadata";
+import { buildOpenAPI, type OpenAPIOptions } from "./openapi";
+import type { StandardSchemaV1 } from "./standard-schema";
+
+export interface RestyOptions {
+    controllers: Constructor[];
+    /** Overrides or extra values for the container, e.g. a fake service in tests. */
+    providers?: Provider[];
+    /** Hono middleware that runs before every route. */
+    middleware?: MiddlewareHandler[];
+    /** Serve an OpenAPI document. Off unless set. */
+    openapi?: OpenAPIOptions & { path?: string };
+    /** Called with every error that is not an HttpError, before the 500 response. */
+    onError?: (error: unknown, c: HonoContext) => void;
+}
+
+export interface ResolvedRoute {
+    method: HttpMethod;
+    path: string;
+    controller: Constructor;
+    handler: string | symbol;
+    options: RouteOptions;
+}
+
+export interface RestyApp {
+    /** Web-standard handler: pass it to Bun.serve, Deno.serve, @hono/node-server or a worker. */
+    fetch: (request: Request) => Response | Promise<Response>;
+    /** Sends a request straight to the app, with no server. Handy in tests. */
+    request: (input: string | Request | URL, init?: RequestInit) => Promise<Response>;
+    /** Every registered route, in registration order. */
+    routes: ResolvedRoute[];
+    container: Container;
+    /** The underlying Hono app, for anything resty does not wrap. */
+    hono: Hono;
+    openapi: (options: OpenAPIOptions) => Record<string, unknown>;
+}
+
+function joinPath(...parts: string[]): string {
+    const joined = parts
+        .map((p) => p.replace(/^\/+|\/+$/g, ""))
+        .filter(Boolean)
+        .join("/");
+    return "/" + joined;
+}
+
+function formatPath(path: StandardSchemaV1.Issue["path"]): string {
+    if (!path) return "";
+    return path.map((seg) => String(typeof seg === "object" ? seg.key : seg)).join(".");
+}
+
+async function validate(
+    schema: StandardSchemaV1 | undefined,
+    value: unknown,
+    part: RequestPart,
+    issues: ValidationIssue[],
+): Promise<unknown> {
+    if (!schema) return value;
+    const result = await schema["~standard"].validate(value);
+    if (result.issues) {
+        for (const issue of result.issues) {
+            issues.push({ in: part, path: formatPath(issue.path), message: issue.message });
+        }
+        return undefined;
+    }
+    return result.value;
+}
+
+async function readBody(c: HonoContext): Promise<unknown> {
+    const method = c.req.method;
+    if (method === "GET" || method === "HEAD") return undefined;
+    const type = c.req.header("content-type") ?? "";
+    if (type.includes("application/json")) {
+        const text = await c.req.text();
+        if (text === "") return undefined;
+        try {
+            return JSON.parse(text);
+        } catch {
+            throw new HttpError(400, "Malformed JSON body");
+        }
+    }
+    if (type.includes("multipart/form-data") || type.includes("application/x-www-form-urlencoded")) {
+        return c.req.parseBody();
+    }
+    if (type.startsWith("text/")) return c.req.text();
+    return undefined;
+}
+
+async function buildContext(c: HonoContext, options: RouteOptions): Promise<RouteContext> {
+    const issues: ValidationIssue[] = [];
+    const headers: Record<string, string> = {};
+    c.req.raw.headers.forEach((value, key) => {
+        headers[key] = value;
+    });
+    const [params, query, hdrs, body] = await Promise.all([
+        validate(options.params, c.req.param(), "params", issues),
+        validate(options.query, c.req.query(), "query", issues),
+        validate(options.headers, headers, "headers", issues),
+        readBody(c).then((raw) => validate(options.body, raw, "body", issues)),
+    ]);
+    if (issues.length > 0) throw new ValidationError(issues);
+    return {
+        params,
+        query,
+        headers: hdrs,
+        body,
+        request: c.req.raw,
+        c,
+        set: { headers: new Headers() },
+    } as RouteContext;
+}
+
+function toResponse(c: HonoContext, result: unknown, ctx: RouteContext, options: RouteOptions): Response {
+    if (result instanceof Response) return result;
+    const headers = ctx.set.headers;
+    let response: Response;
+    if (result === undefined) {
+        response = c.body(null, (ctx.set.status ?? options.status ?? 204) as 204);
+    } else {
+        const status = (ctx.set.status ?? options.status ?? 200) as 200;
+        response = typeof result === "string" ? c.text(result, status) : c.json(result as object, status);
+    }
+    headers.forEach((value, key) => response.headers.set(key, value));
+    return response;
+}
+
+/** Creates a resty app from decorated controller classes. */
+export function resty(options: RestyOptions): RestyApp {
+    const hono = new Hono();
+    const container = new Container(options.providers);
+    const routes: ResolvedRoute[] = [];
+
+    for (const mw of options.middleware ?? []) hono.use(mw);
+
+    for (const controller of options.controllers) {
+        const meta = readMetadata(controller);
+        if (!meta.controller) {
+            throw new TypeError(`${controller.name} is missing the @Controller() decorator`);
+        }
+        const instance = container.resolve(controller) as Record<string | symbol, (ctx: RouteContext) => unknown>;
+
+        for (const route of meta.routes) {
+            const path = joinPath(meta.controller.prefix, route.path);
+            const middleware = [...meta.classMiddleware, ...meta.methodMiddleware(route.handler)];
+            const tags = route.options.tags ?? meta.controller.tags;
+            const options = { ...route.options, tags };
+            routes.push({ method: route.method, path, controller, handler: route.handler, options });
+
+            const handler: MiddlewareHandler = async (c) => {
+                const ctx = await buildContext(c, options);
+                const result = await instance[route.handler](ctx);
+                return toResponse(c, result, ctx, options);
+            };
+            // Hono's overloads cannot type a spread of middleware, so register the chain via a plain signature.
+            const on = hono.on.bind(hono) as (method: string, path: string, ...handlers: MiddlewareHandler[]) => unknown;
+            on(route.method, path, ...middleware, handler);
+        }
+    }
+
+    hono.onError((error, c) => {
+        if (error instanceof HttpError) {
+            return c.json(error.toJSON(), error.status as 400);
+        }
+        // Errors from Hono middleware (e.g. jwt, bearerAuth) carry their own response.
+        const maybe = error as { getResponse?: () => Response };
+        if (typeof maybe.getResponse === "function") return maybe.getResponse();
+        options.onError?.(error, c);
+        return c.json({ error: "Internal Server Error" }, 500);
+    });
+
+    hono.notFound((c) => c.json({ error: "Not Found" }, 404));
+
+    const openapi = (opts: OpenAPIOptions) => buildOpenAPI(routes, opts);
+    if (options.openapi) {
+        const doc = openapi(options.openapi);
+        hono.get(options.openapi.path ?? "/openapi.json", (c) => c.json(doc));
+    }
+
+    return {
+        fetch: (request) => hono.fetch(request),
+        request: async (input, init) => hono.request(input, init),
+        routes,
+        container,
+        hono,
+        openapi,
+    };
+}

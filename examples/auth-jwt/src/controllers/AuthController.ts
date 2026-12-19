@@ -1,13 +1,13 @@
 import { Controller, Post, Get, Body, Req } from "@restyjs/core";
 import { JWTProvider, ValidateJWT } from "@restyjs/jwt";
 import { Inject, Service } from "typedi";
-import { Request } from "express";
+import type { Request } from "express";
 
 @Service()
 @Controller("/auth")
 export class AuthController {
     @Inject()
-    private jwtService: JWTProvider;
+    private jwtService!: JWTProvider;
 
     @Post("/login")
     async login(@Body() body: { username: string }) {

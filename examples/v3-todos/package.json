@@ -1,0 +1,22 @@
+{
+    "name": "v3-todos-example",
+    "private": true,
+    "version": "0.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "tsx watch src/server.ts",
+        "start": "tsx src/server.ts",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@hono/node-server": "^2.1.13",
+        "@restyjs/v3": "workspace:*",
+        "hono": "^5.0.3",
+        "zod": "^4.1.0"
+    },
+    "devDependencies": {
+        "@types/node": "^22.10.2",
+        "tsx": "^4.7.0",
+        "typescript": "^5.7.2"
+    }
+}

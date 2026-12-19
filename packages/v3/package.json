@@ -1,0 +1,50 @@
+{
+  "name": "@restyjs/v3",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Prototype of Resty.js v3: standard decorators, web-standard Request/Response, Standard Schema validation",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "license": "MIT",
+  "sideEffects": true,
+  "files": [
+    "dist/**"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "clean": "rm -rf .turbo node_modules dist"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "hono": "^5.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "valibot": "^1.0.0",
+    "vitest": "^3.2.6",
+    "zod": "^4.1.0"
+  },
+  "keywords": [
+    "resty",
+    "decorators",
+    "hono",
+    "standard-schema",
+    "openapi"
+  ]
+}
