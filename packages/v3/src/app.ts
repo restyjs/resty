@@ -57,7 +57,7 @@ export interface RestyOptions<C extends Controllers = Controllers> {
     bodyLimit?: number | false;
     /**
      * Your runtime's WebSocket upgrade helper, needed for `@Ws()` routes:
-     * `upgradeWebSocket` from `@hono/node-server`, `hono/bun`, `hono/deno` or `hono/cloudflare-workers`.
+     * `upgradeWebSocket` from `@hono/node-server`, `@hono/bun`, `@hono/deno` or `@hono/cloudflare-workers`.
      */
     websocket?: UpgradeWebSocket;
     /** Called with every error that is not an HttpError, before the 500 response. */

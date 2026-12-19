@@ -1,0 +1,57 @@
+name: Runtimes
+
+# Runs packages/v3/runtime/smoke.ts on every runtime v3 supports: a real server,
+# decorators compiled by each runtime, validation, limits, SSE, MCP, WebSockets
+# and the typed client, all against the built package.
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+    paths:
+      - "packages/v3/**"
+      - ".github/workflows/runtimes.yml"
+
+jobs:
+  smoke:
+    name: smoke (${{ matrix.runtime }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: ["node 20", "node 24", "bun", "deno"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.runtime == 'node 20' && '20' || '24' }}
+          cache: "pnpm"
+
+      - uses: oven-sh/setup-bun@v2
+        if: matrix.runtime == 'bun'
+        with:
+          bun-version: latest
+
+      - uses: denoland/setup-deno@v2
+        if: matrix.runtime == 'deno'
+        with:
+          deno-version: v2.x
+
+      - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
+
+      - run: pnpm turbo run build --filter=@restyjs/v3
+
+      - name: Smoke test
+        working-directory: packages/v3
+        run: |
+          case "${{ matrix.runtime }}" in
+            node*) pnpm exec tsx runtime/smoke.ts ;;
+            bun) bun runtime/smoke.ts ;;
+            deno) deno run -A runtime/smoke.ts ;;
+          esac

@@ -56,6 +56,31 @@ node packages/create-resty/bin/create-resty.js my-api --resty file:$PWD/packages
 The starter is a small notes API with a `bearer()` guard, OpenAPI docs at `/docs`, MCP tools and tests through
 the typed client.
 
+## Runtimes
+
+`app.fetch` is a standard `(Request) => Response` handler. Every pull request runs
+[runtime/smoke.ts](./runtime/smoke.ts) on Node 20, Node 24, Bun and Deno against a real server: decorators compiled
+by each runtime, guards, validation, body limits, SSE, MCP, WebSockets and the typed client.
+
+```ts
+// Node
+import { serve } from "@hono/node-server";
+serve({ fetch: app.fetch, port: 3000 });
+
+// Bun (WebSockets: upgradeWebSocket and websocket from @hono/bun)
+Bun.serve({ port: 3000, fetch: app.fetch, websocket });
+
+// Deno (WebSockets: upgradeWebSocket from @hono/deno)
+Deno.serve({ port: 3000 }, app.fetch);
+
+// Cloudflare Workers
+export default { fetch: app.fetch };
+```
+
+Node can strip TypeScript types but can't compile decorators, so run TypeScript sources with `tsx`, or build first.
+Bun and Deno compile standard decorators themselves. Run the smoke test locally with `pnpm test:runtime`,
+`bun runtime/smoke.ts` or `deno run -A runtime/smoke.ts` after `pnpm build`.
+
 ## Lifecycle and request scope
 
 ```ts
@@ -254,7 +279,7 @@ opened, so tests run in parallel. For time, use your test runner's fake timers.
 ## WebSockets
 
 ```ts
-import { upgradeWebSocket } from "@hono/node-server"; // or hono/bun, hono/deno, hono/cloudflare-workers
+import { upgradeWebSocket } from "@hono/node-server"; // or @hono/bun, @hono/deno, @hono/cloudflare-workers
 
 const room = { params: z.object({ room: z.string() }), message: ChatIn, send: ChatOut };
 
