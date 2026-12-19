@@ -12,6 +12,8 @@ export class HttpError extends Error {
         public readonly status: number,
         message: string,
         public readonly details?: Record<string, unknown>,
+        /** Extra response headers, such as `WWW-Authenticate` or `Retry-After`. */
+        public readonly headers?: Record<string, string>,
     ) {
         super(message);
         this.name = "HttpError";

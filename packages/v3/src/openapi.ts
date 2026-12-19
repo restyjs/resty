@@ -1,4 +1,5 @@
 import type { ResolvedRoute } from "./app";
+import { docsOf, type SecurityScheme } from "./documented";
 import { toJSONSchema, type JSONSchema, type JSONSchemaConverter } from "./json-schema";
 import type { StandardSchemaV1 } from "./standard-schema";
 
@@ -22,7 +23,26 @@ export function buildOpenAPI(routes: ResolvedRoute[], options: OpenAPIOptions): 
         schema ? toJSONSchema(schema, io, options.toJSONSchema) : undefined;
 
     const paths: Record<string, Record<string, unknown>> = {};
+    const securitySchemes: Record<string, SecurityScheme> = {};
     for (const route of routes) {
+        // Documented middleware (guards, rate limits) add security requirements and responses.
+        const requirements: Record<string, string[]> = {};
+        let anonymousAllowed = false;
+        const extraResponses: Record<string, unknown> = {};
+        for (const mw of route.middleware) {
+            const docs = docsOf(mw);
+            if (!docs) continue;
+            if (docs.security) {
+                const { name, scheme, scopes, optional } = docs.security;
+                securitySchemes[name] = scheme;
+                requirements[name] = [...new Set([...(requirements[name] ?? []), ...(scopes ?? [])])];
+                if (optional) anonymousAllowed = true;
+            }
+            Object.assign(extraResponses, docs.responses);
+        }
+        const security =
+            Object.keys(requirements).length > 0 ? [requirements, ...(anonymousAllowed ? [{}] : [])] : undefined;
+
         const openapiPath = route.path.replace(/:([A-Za-z0-9_]+)/g, "{$1}");
         const o = route.options;
         const parameters: unknown[] = [];
@@ -42,6 +62,7 @@ export function buildOpenAPI(routes: ResolvedRoute[], options: OpenAPIOptions): 
             ...(o.summary && { summary: o.summary }),
             ...(o.description && { description: o.description }),
             ...(o.tags && { tags: o.tags }),
+            ...(security && { security }),
             ...(parameters.length > 0 && { parameters }),
             ...(o.body && {
                 requestBody: { required: true, content: { "application/json": { schema: convert(o.body) } } },
@@ -64,6 +85,7 @@ export function buildOpenAPI(routes: ResolvedRoute[], options: OpenAPIOptions): 
                 ...((o.params || o.query || o.body || o.headers) && {
                     "400": { description: "Validation failed" },
                 }),
+                ...extraResponses,
             },
         };
         (paths[openapiPath] ??= {})[route.method.toLowerCase()] = operation;
@@ -74,6 +96,7 @@ export function buildOpenAPI(routes: ResolvedRoute[], options: OpenAPIOptions): 
         info: options.info,
         ...(options.servers && { servers: options.servers }),
         paths,
+        ...(Object.keys(securitySchemes).length > 0 && { components: { securitySchemes } }),
     };
 }
 

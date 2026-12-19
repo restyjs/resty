@@ -22,7 +22,8 @@ export function currentStore(): RequestStore | undefined {
     return storage.getStore();
 }
 
-function tryGetContext(): HonoContext | undefined {
+/** The current request's Hono context, or undefined outside a request or with request scope off. */
+export function tryGetContext(): HonoContext | undefined {
     return storage.getStore()?.c;
 }
 

@@ -17,15 +17,15 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 - [x] Lifecycle hooks, graceful shutdown, request-scoped values and request ids ([#475](https://github.com/restyjs/resty/pull/475))
 - [x] Server-sent events from `async *` handlers, with a typed streaming client ([#476](https://github.com/restyjs/resty/pull/476))
 - [x] MCP endpoint exposing routes as AI agent tools (2026-07-28 stateless plus legacy clients) ([#477](https://github.com/restyjs/resty/pull/477))
-- [x] Benchmarks against v2, Hono, Fastify, Express and NestJS, plus the speed-ups they found
+- [x] Benchmarks against v2, Hono, Fastify, Express and NestJS, plus the speed-ups they found ([#478](https://github.com/restyjs/resty/pull/478))
+- [x] Auth guards (`bearer`, `apiKey`), rate limiting with IETF RateLimit headers, OpenAPI security docs,
+      and recipes for CORS, security headers, caching and databases
 
 ## Next
 
-1. **Ecosystem ports.** Auth (JWT/bearer), rate limiting, caching, CORS and security headers as documented
-   recipes on Hono middleware, plus Prisma/Drizzle examples.
-2. **Testing kit.** `testApp()` helpers: typed client against `app.fetch`, provider overrides, fake clock.
-3. **Migration guide from v2** and a `create-resty` starter.
-4. **Release.** Promote `@restyjs/v3` to `@restyjs/core@3` on npm under a `next` tag. This needs Satish's
+1. **Testing kit.** `testApp()` helpers: typed client against `app.fetch`, provider overrides, fake clock.
+2. **Migration guide from v2** and a `create-resty` starter.
+3. **Release.** Promote `@restyjs/v3` to `@restyjs/core@3` on npm under a `next` tag. This needs Satish's
    go-ahead, because publishing can't be undone.
 
 ## Ideas to evaluate
