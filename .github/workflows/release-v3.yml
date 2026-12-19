@@ -2,7 +2,8 @@ name: Release v3
 
 # Publishes @restyjs/core 3.x and @restyjs/create from packages/v3 and packages/create-resty.
 # Trigger: push a tag like v3.0.0-rc.1 (pre-releases go to the `next` dist-tag), or run it by hand.
-# Needs the repository secret NPM_TOKEN: an npm automation or granular token that can publish @restyjs/*.
+# Uses npm trusted publishing (OIDC), so there is no npm token: each package on npmjs.com trusts
+# restyjs/resty, workflow release-v3.yml, environment npm. Setup steps: packages/v3/RELEASING.md.
 on:
   push:
     tags: ["v3.*"]
@@ -14,7 +15,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # npm provenance
+  id-token: write # npm trusted publishing and provenance
 
 jobs:
   publish:
@@ -31,7 +32,6 @@ jobs:
         with:
           node-version: "24"
           cache: "pnpm"
-          registry-url: "https://registry.npmjs.org"
 
       - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
 
@@ -41,9 +41,11 @@ jobs:
           pnpm --filter @restyjs/v3 test
           pnpm --filter @restyjs/create test
 
+      # Trusted publishing needs npm 11.5.1+; Node 24 ships a newer npm, this guards against a downgrade.
+      - name: Check npm version
+        run: node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); if (a<11||(a===11&&(b<5||(b===5&&c<1)))) { console.error("npm "+process.argv[1]+" is too old for trusted publishing"); process.exit(1) }' "$(npm --version)"
+
       - name: Publish
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ github.event.inputs.version || github.ref_name }}
         run: node scripts/release-v3.mjs "${VERSION#v}" --publish
