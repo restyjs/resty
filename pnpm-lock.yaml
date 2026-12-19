@@ -470,17 +470,13 @@ importers:
   packages/create-resty: {}
 
   packages/docs:
-    dependencies:
+    devDependencies:
       vitepress:
         specifier: ^1.6.4
         version: 1.6.4(@algolia/client-search@5.68.0)(@types/node@22.20.8)(postcss@8.5.35)(search-insights@2.17.3)(typescript@5.9.3)
       vue:
         specifier: ^3.5.48
         version: 3.5.48(typescript@5.9.3)
-    devDependencies:
-      '@restyjs/core':
-        specifier: workspace:*
-        version: link:../core
 
   packages/jwt:
     dependencies:
