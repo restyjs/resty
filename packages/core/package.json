@@ -47,16 +47,16 @@
   "devDependencies": {
     "@types/compression": "^1.8.1",
     "@types/cors": "^2.8.19",
-    "@types/express": "^5.0.0",
-    "@types/node": "^22.10.2",
-    "@types/supertest": "^6.0.0",
-    "compression": "^1.8.1",
-    "cors": "^2.8.5",
-    "express": "^4.21.2",
-    "helmet": "^8.1.0",
-    "supertest": "^7.0.0",
-    "typescript": "^5.7.2",
-    "vitest": "^3.2.6"
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "@types/supertest": "^6.0.3",
+    "compression": "^1.8.2",
+    "cors": "^2.8.6",
+    "express": "^4.22.3",
+    "helmet": "^8.3.1",
+    "supertest": "^7.3.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
   },
   "keywords": [
     "typescript",

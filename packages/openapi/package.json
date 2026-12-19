@@ -47,18 +47,18 @@
         }
     },
     "dependencies": {
-        "swagger-ui-dist": "^5.18.2"
+        "swagger-ui-dist": "^5.36.0"
     },
     "devDependencies": {
         "@restyjs/core": "workspace:*",
-        "@types/express": "^5.0.0",
-        "@types/node": "^22.10.2",
-        "@types/swagger-ui-dist": "^3.30.5",
-        "express": "^4.21.2",
+        "@types/express": "^5.0.6",
+        "@types/node": "^22.20.8",
+        "@types/swagger-ui-dist": "^3.30.6",
+        "express": "^4.22.3",
         "reflect-metadata": "^0.2.2",
-        "typescript": "^5.7.2",
-        "vitest": "^3.2.6",
-        "zod": "^3.24.1"
+        "typescript": "^5.9.3",
+        "vitest": "^4.1.12",
+        "zod": "^3.25.76"
     },
     "keywords": [
         "resty",

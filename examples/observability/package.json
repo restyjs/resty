@@ -8,9 +8,9 @@
         "typedi": "^0.10.0"
     },
     "devDependencies": {
-        "@types/node": "^20.0.0",
+        "@types/node": "^20.19.43",
         "ts-node": "^10.9.2",
-        "typescript": "^5.0.0"
+        "typescript": "^5.9.3"
     },
     "scripts": {
         "dev": "ts-node src/index.ts"

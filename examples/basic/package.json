@@ -4,16 +4,16 @@
     "version": "1.0.2",
     "dependencies": {
         "@restyjs/core": "workspace:*",
-        "reflect-metadata": "^0.2.2",
-        "cors": "^2.8.5",
-        "helmet": "^8.1.0",
-        "compression": "^1.7.4"
+        "compression": "^1.8.2",
+        "cors": "^2.8.6",
+        "helmet": "^8.3.1",
+        "reflect-metadata": "^0.2.2"
     },
     "devDependencies": {
-        "tsx": "^4.7.0",
-        "typescript": "^5.0.0",
-        "@types/node": "^20.0.0",
-        "@types/cors": "^2.8.17",
-        "@types/compression": "^1.7.5"
+        "@types/compression": "^1.8.1",
+        "@types/cors": "^2.8.19",
+        "@types/node": "^20.19.43",
+        "tsx": "^4.23.16",
+        "typescript": "^5.9.3"
     }
 }

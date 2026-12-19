@@ -16,18 +16,18 @@
         "@restyjs/core": "workspace:*",
         "@restyjs/v3": "workspace:*",
         "autocannon": "^9.0.0",
-        "express": "^5.1.0",
-        "fastify": "^5.6.0",
+        "express": "^5.3.0",
+        "fastify": "^5.12.10",
         "hono": "^5.0.3",
         "reflect-metadata": "^0.2.2",
         "rxjs": "^7.8.2",
-        "zod": "^4.1.0"
+        "zod": "^4.6.7"
     },
     "devDependencies": {
         "@types/autocannon": "^7.12.7",
-        "@types/express": "^5.0.0",
-        "@types/node": "^22.10.2",
-        "tsx": "^4.7.0",
-        "typescript": "^5.7.2"
+        "@types/express": "^5.0.6",
+        "@types/node": "^22.20.8",
+        "tsx": "^4.23.16",
+        "typescript": "^5.9.3"
     }
 }

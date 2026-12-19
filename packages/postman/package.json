@@ -40,16 +40,16 @@
         "@restyjs/core": "^2.0.1"
     },
     "dependencies": {
-        "postman-collection": "^5.0.0",
+        "postman-collection": "^5.3.1",
         "reflect-metadata": "^0.2.2"
     },
     "devDependencies": {
         "@restyjs/core": "workspace:*",
-        "@types/postman-collection": "^3.5.0",
-        "@types/node": "^22.10.2",
-        "typescript": "^5.7.2",
-        "tsup": "^8.3.5",
-        "vitest": "^3.2.6"
+        "@types/node": "^22.20.8",
+        "@types/postman-collection": "^3.5.11",
+        "tsup": "^8.5.1",
+        "typescript": "^5.9.3",
+        "vitest": "^4.1.12"
     },
     "keywords": [
         "resty",

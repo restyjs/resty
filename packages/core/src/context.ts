@@ -23,7 +23,8 @@ export class Context {
    * Get a value from request params
    */
   param(name: string): string | undefined {
-    return this.req.params[name];
+    const value: string | string[] | undefined = this.req.params[name];
+    return Array.isArray(value) ? value[0] : value;
   }
 
   /**

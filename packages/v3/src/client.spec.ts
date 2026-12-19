@@ -3,8 +3,7 @@ import { z } from "zod";
 import { ClientError, createClient } from "./client";
 import { Controller, Delete, Get, NotFound, Patch, Post, inject, resty, type Ctx } from "./index";
 
-const Todo = z.object({ id: z.number(), title: z.string(), done: z.boolean(), createdAt: z.date() });
-type Todo = z.infer<typeof Todo>;
+type Todo = { id: number; title: string; done: boolean; createdAt: Date };
 
 const byId = { params: z.object({ id: z.coerce.number().int().positive() }) };
 const routes = {
