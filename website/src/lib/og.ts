@@ -15,24 +15,30 @@ export interface OgInput {
   label: string;
 }
 
-const firstLine = (md: string, re: RegExp) => (re.exec(md)?.[1] ?? '').replace(/`/g, '').replace(/\*\*/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim();
+const firstLine = (md: string, re: RegExp) => (re.exec(md)?.[1] ?? '').replace(/\s+/g, ' ').replace(/`/g, '').replace(/\*\*/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim();
 
 /** Every page's share card: the home page, the docs home, each docs page and the changelog. */
 export function ogRoutes(): OgInput[] {
-  const scenes: Figure[] = [
-    { scene: 'hub', plate: 'vermilion' },
-    { scene: 'layers', plate: 'moss' },
-    { scene: 'pipeline', plate: 'carbon' },
-    { scene: 'modules', plate: 'cobalt' },
-  ];
-  const docs = ORDER.filter((o) => o.slug !== 'readme').map((o, i): OgInput => {
+  // Each docs page's card draws what the page is about.
+  const figureFor = (slug: string): Figure => {
+    const page = slug.replace(/^api\//, '');
+    if (/^(controllers|routes|app)$/.test(page)) return { scene: 'controller', plate: 'cobalt' };
+    if (/^(validation|openapi|client|mcp)$/.test(page)) return { scene: 'schema', plate: 'vermilion' };
+    if (/^(runtimes|performance|v2|migration)$/.test(page)) return { scene: 'runtimes', plate: 'carbon' };
+    if (/^(middleware|auth|caching|cache|configuration|password)$/.test(page)) return { scene: 'guards', plate: 'moss' };
+    if (/^(security|errors)$/.test(page)) return { scene: 'limits', plate: 'vermilion' };
+    if (/^(streaming|websockets|tracing|otel)$/.test(page)) return { scene: 'stream', plate: 'cobalt' };
+    if (/^(dependency-injection|di|testing)$/.test(page)) return { scene: 'inject', plate: 'moss' };
+    return { scene: 'request', plate: 'carbon' };
+  };
+  const docs = ORDER.filter((o) => o.slug !== 'readme').map((o): OgInput => {
     const md = readFileSync(join(repoRoot(), sourceFile(o.slug)), 'utf8');
     const group = NAV.find((g) => g.items.includes(o))!.label;
     return {
       route: `docs/${o.slug}`,
-      figure: scenes[i % scenes.length]!,
+      figure: figureFor(o.slug),
       title: firstLine(md, /^# (.+)$/m),
-      subtitle: firstLine(md, /^# .+\n+([^\n#>|`-][^\n]*)/m),
+      subtitle: firstLine(md, /^# .+\n+((?:[^\n#>|`-][^\n]*\n?)+)/m),
       label: `DOCS · ${group.toUpperCase()}`,
     };
   });
@@ -54,7 +60,7 @@ export function ogRoutes(): OgInput[] {
     ...docs,
     {
       route: 'changelog',
-      figure: { scene: 'pipeline', plate: 'carbon' },
+      figure: { scene: 'steps', plate: 'carbon' },
       title: 'Changelog',
       subtitle: 'Every Resty v3 release, newest first.',
       label: 'CHANGELOG',

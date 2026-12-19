@@ -7,7 +7,7 @@ import { renderScene, sceneByName, type SceneName } from '../lib/iso';
 import { readTokens, type PlateColour } from '../lib/tokens';
 
 export interface Props {
-  scene: SceneName | 'days';
+  scene: SceneName;
   /** The plate it is printed on; omit to draw on the page in ink. */
   plate?: PlateColour;
   unit?: number;

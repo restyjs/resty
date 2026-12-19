@@ -114,101 +114,11 @@ export function palette(tone: Tone, plate: string | null, accent: string): Palet
 
 /* ------------------------------------------------------------------ scenes */
 
-/** Week one: five day-blocks rising toward the deployed build on day 5. */
-export function daysScene(): Scene {
-  const boxes: Box[] = [1, 2, 3, 4, 5].map((n, i) => ({
-    x: i * 2.6, y: 0, z: 0, w: 1.8, d: 3, h: 0.9 + i * 0.75,
-    tone: n === 5 ? 'accent' : 'base', hatch: n !== 5, step: i,
-  }));
-  return {
-    boxes,
-    lines: [{ points: [[0, 4.2, 0], [12.2, 4.2, 0]], dashed: true }],
-    labels: boxes.map((b, i) => ({ at: [b.x + 0.9, 4.2, 0] as Vec3, text: `D${i + 1}` })),
-  };
-}
+/** A label under a block's nearest bottom corner. */
+const under = (b: Box, text: string) => ({ at: [b.x + b.w, b.y + b.d, 0] as Vec3, text });
 
-const grid = (nx: number, ny: number, f: (i: number, j: number) => Box | null): Box[] => {
-  const out: Box[] = [];
-  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
-    const b = f(i, j);
-    if (b) out.push(b);
-  }
-  return out;
-};
-
-/** Named drawings. Each is specific to what it illustrates. */
+/** Named drawings. Each one draws a Resty concept, labelled with the names you write in code. */
 export const SCENES = {
-  /** Product software: a browser sheet, a phone and a watch, one engine under them. */
-  devices: (): Scene => ({
-    boxes: [
-      { x: 0, y: 0, z: 0, w: 9, d: 7, h: 0.5, tone: 'base', hatch: true },
-      { x: 0.8, y: 0.8, z: 0.5, w: 4.6, d: 5.4, h: 0.3, tone: 'hi' },
-      { x: 6.2, y: 0.9, z: 0.5, w: 1.6, d: 3.2, h: 2.8, tone: 'hi', hatch: true },
-      { x: 6.4, y: 4.8, z: 0.5, w: 1.3, d: 1.3, h: 1.1, tone: 'hi' },
-    ],
-  }),
-  /** Systems: a protocol stack, layer on layer. */
-  layers: (): Scene => ({
-    boxes: [0, 1, 2, 3].map((i) => ({
-      x: i * 0.5, y: i * 0.5, z: i * 1.5, w: 7 - i, d: 7 - i, h: 0.45,
-      tone: i === 3 ? 'hi' : 'base', hatch: i % 2 === 0,
-    })),
-    lines: [0, 1, 2].map((i) => ({ points: [[3.5, 3.5, i * 1.5 + 0.45], [3.5, 3.5, (i + 1) * 1.5]] as Vec3[], dashed: true })),
-  }),
-  /** Cloud: an organization of accounts on one base, the management account standing tall. */
-  org: (): Scene => ({
-    boxes: [
-      { x: 0, y: 0, z: 0, w: 10, d: 10, h: 0.4, tone: 'base', hatch: true },
-      ...grid(3, 3, (i, j) => ({
-        x: 1 + i * 3, y: 1 + j * 3, z: 0.4, w: 2, d: 2, h: i === 0 && j === 0 ? 3 : 0.9,
-        tone: i === 0 && j === 0 ? 'hi' : 'base', hatch: true,
-      })),
-    ],
-  }),
-  /** Security: a workload inside walls it cannot climb. */
-  vault: (): Scene => ({
-    boxes: [
-      { x: 0, y: 0, z: 0, w: 8, d: 1, h: 2.2, tone: 'base', hatch: true },
-      { x: 0, y: 1, z: 0, w: 1, d: 6, h: 2.2, tone: 'base', hatch: true },
-      { x: 3, y: 3, z: 0, w: 2, d: 2, h: 1.6, tone: 'hi', hatch: true },
-      { x: 7, y: 1, z: 0, w: 1, d: 6, h: 2.2, tone: 'base', hatch: true },
-      { x: 0, y: 7, z: 0, w: 8, d: 1, h: 2.2, tone: 'base', hatch: true },
-    ],
-  }),
-  /** A dependency graph: modules built in order. */
-  modules: (): Scene => ({
-    boxes: [
-      { x: 0, y: 3, z: 0, w: 2, d: 2, h: 1.2, tone: 'base', hatch: true },
-      { x: 3.5, y: 0, z: 0, w: 2, d: 2, h: 1.2, tone: 'base', hatch: true },
-      { x: 3.5, y: 6, z: 0, w: 2, d: 2, h: 1.2, tone: 'base', hatch: true },
-      { x: 7, y: 3, z: 0, w: 2, d: 2, h: 2.2, tone: 'hi', hatch: true },
-    ],
-    lines: [
-      { points: [[2, 4, 0], [3.5, 1, 0]] }, { points: [[2, 4, 0], [3.5, 7, 0]] },
-      { points: [[5.5, 1, 0], [7, 4, 0]] }, { points: [[5.5, 7, 0], [7, 4, 0]] },
-    ],
-  }),
-  /**
-   * A dependency graph: two dependencies first, then the
-   * module interface that imports them (the lit block), then the binary.
-   */
-  graph: (): Scene => {
-    const fmt: Box = { x: 0, y: 0, z: 0, w: 2, d: 2, h: 1, tone: 'base', hatch: true, step: 0 };
-    const json: Box = { x: 0, y: 4.6, z: 0, w: 2, d: 2, h: 1, tone: 'base', hatch: true, step: 1 };
-    const lib: Box = { x: 6, y: 2.1, z: 0, w: 2.4, d: 2.4, h: 2.4, tone: 'accent', step: 2 };
-    const main: Box = { x: 11, y: 2.4, z: 0, w: 1.8, d: 1.8, h: 1.3, tone: 'base', hatch: true, step: 3 };
-    // Each label sits under its block's nearest corner.
-    const under = (b: Box, text: string) => ({ at: [b.x + b.w, b.y + b.d, 0] as Vec3, text });
-    return {
-      boxes: [fmt, json, lib, main],
-      lines: [
-        { points: [[2, 1, 0], [6, 2.9, 0]] },
-        { points: [[2, 5.6, 0], [6, 3.7, 0]] },
-        { points: [[8.4, 3.3, 0], [11, 3.3, 0]] },
-      ],
-      labels: [under(fmt, 'fmt'), under(json, 'json'), under(lib, 'lib.cppm'), under(main, 'main.cpp')],
-    };
-  },
   /**
    * FIG.00: a request through a Resty route. The schema and the request meet at the controller (the lit
    * block), and the same schema comes out the other side as the OpenAPI document, the typed client and MCP tools.
@@ -220,7 +130,6 @@ export const SCENES = {
     const openapi: Box = { x: 11.6, y: -0.4, z: 0, w: 1.5, d: 1.5, h: 0.9, tone: 'base', hatch: true, step: 3 };
     const client: Box = { x: 11.6, y: 2.55, z: 0, w: 1.5, d: 1.5, h: 1.3, tone: 'base', hatch: true, step: 4 };
     const mcp: Box = { x: 11.6, y: 5.5, z: 0, w: 1.5, d: 1.5, h: 0.9, tone: 'base', hatch: true, step: 5 };
-    const under = (b: Box, text: string) => ({ at: [b.x + b.w, b.y + b.d, 0] as Vec3, text });
     return {
       boxes: [schema, req, route, openapi, client, mcp],
       lines: [
@@ -233,56 +142,101 @@ export const SCENES = {
       labels: [under(schema, 'schema'), under(req, 'request'), under(route, 'controller'), under(openapi, 'openapi'), under(client, 'client'), under(mcp, 'mcp')],
     };
   },
-  /** One schema in the middle, typed clients around it. */
-  hub: (): Scene => ({
-    boxes: [
-      { x: 3.2, y: 0, z: 0, w: 1.6, d: 1.6, h: 0.9, tone: 'base', hatch: true },
-      { x: 0, y: 3.2, z: 0, w: 1.6, d: 1.6, h: 0.9, tone: 'base', hatch: true },
-      { x: 3, y: 3, z: 0, w: 2, d: 2, h: 2.4, tone: 'hi', hatch: true },
-      { x: 6.4, y: 3.2, z: 0, w: 1.6, d: 1.6, h: 0.9, tone: 'base', hatch: true },
-      { x: 3.2, y: 6.4, z: 0, w: 1.6, d: 1.6, h: 0.9, tone: 'base', hatch: true },
-    ],
-    lines: [
-      { points: [[4, 1.6, 0], [4, 3, 0]], dashed: true }, { points: [[1.6, 4, 0], [3, 4, 0]], dashed: true },
-      { points: [[5, 4, 0], [6.4, 4, 0]], dashed: true }, { points: [[4, 5, 0], [4, 6.4, 0]], dashed: true },
-    ],
-  }),
-  /** Many small packages, each its own height. */
-  packages: (): Scene => ({
-    boxes: grid(4, 4, (i, j) => {
-      const h = [0.6, 1.4, 0.9, 1.9][(i * 3 + j * 2) % 4]!;
-      return { x: i * 2, y: j * 2, z: 0, w: 1.4, d: 1.4, h, tone: i === 1 && j === 2 ? 'hi' : 'base', hatch: true };
-    }),
-  }),
-  /** A transaction moving through declared states. */
-  states: (): Scene => ({
-    boxes: [0, 1, 2, 3, 4].map((i) => ({
-      x: i * 2.2, y: i % 2 === 0 ? 0 : 1.4, z: 0, w: 1.4, d: 1.4, h: i === 4 ? 1.8 : 1,
-      tone: i === 4 ? 'hi' : 'base', hatch: true,
-    })),
-    lines: [0, 1, 2, 3].map((i) => ({
-      points: [[i * 2.2 + 1.4, (i % 2 === 0 ? 0 : 1.4) + 0.7, 0], [(i + 1) * 2.2, ((i + 1) % 2 === 0 ? 0 : 1.4) + 0.7, 0]] as Vec3[],
-    })),
-  }),
-  /** Batches on a line; one resumes where it stopped. */
-  pipeline: (): Scene => ({
-    boxes: [
-      { x: 0, y: 1.5, z: 0, w: 11, d: 2, h: 0.35, tone: 'base', hatch: true },
-      ...[0, 1, 2, 3].map((i): Box => ({ x: 0.6 + i * 2.7, y: 1.8, z: 0.35, w: 1.4, d: 1.4, h: 1.1, tone: i === 2 ? 'hi' : 'base', hatch: true })),
-    ],
-  }),
+  /** A controller class (the lit block) and the decorated methods that become its routes. */
+  controller: (): Scene => {
+    const cls: Box = { x: 0, y: 0, z: 0, w: 3, d: 6.6, h: 2.8, tone: 'hi', hatch: true };
+    const routes = ['@Get', '@Post', '@Delete'].map((text, i) => ({
+      box: { x: 5.2, y: i * 2.4, z: 0, w: 1.6, d: 1.6, h: 0.7 + (2 - i) * 0.35, tone: 'base', hatch: true } as Box,
+      text,
+    }));
+    return {
+      boxes: [cls, ...routes.map((r) => r.box)],
+      lines: routes.map((r) => ({ points: [[3, r.box.y + 0.8, 0], [5.2, r.box.y + 0.8, 0]] as Vec3[], dashed: true })),
+      labels: [{ at: [3, 6.6, 0], text: '@Controller' }, ...routes.map((r) => under(r.box, r.text))],
+    };
+  },
+  /** One fetch handler (the lit block) served by four runtimes. */
+  runtimes: (): Scene => {
+    const app: Box = { x: 3, y: 3, z: 0, w: 2.2, d: 2.2, h: 2.4, tone: 'hi', hatch: true };
+    const rt = (x: number, y: number, text: string) => ({ box: { x, y, z: 0, w: 1.6, d: 1.6, h: 0.9, tone: 'base', hatch: true } as Box, text });
+    const runtimes = [rt(3.3, -0.4, 'deno'), rt(-0.4, 3.3, 'node'), rt(6.8, 3.3, 'bun'), rt(3.3, 7, 'workers')];
+    return {
+      boxes: [app, ...runtimes.map((r) => r.box)],
+      lines: [
+        { points: [[4.1, 1.2, 0], [4.1, 3, 0]], dashed: true }, { points: [[1.2, 4.1, 0], [3, 4.1, 0]], dashed: true },
+        { points: [[5.2, 4.1, 0], [6.8, 4.1, 0]], dashed: true }, { points: [[4.1, 5.2, 0], [4.1, 7, 0]], dashed: true },
+      ],
+      labels: [under(app, 'app.fetch'), ...runtimes.map((r) => under(r.box, r.text))],
+    };
+  },
+  /** A request on its way to the handler (the lit block) through the middleware and guards in front of it. */
+  guards: (): Scene => {
+    const track: Box = { x: 0, y: 0, z: 0, w: 15.6, d: 2.4, h: 0.3, tone: 'base', hatch: true };
+    const req: Box = { x: 0.4, y: 0.7, z: 0.3, w: 1, d: 1, h: 0.8, tone: 'base' };
+    const gates = ['cors()', 'jwt()', 'rateLimit()'].map((text, i) => ({
+      box: { x: 3.2 + i * 3.4, y: 0, z: 0.3, w: 0.35, d: 2.4, h: 2.2, tone: 'base', hatch: true } as Box,
+      text,
+    }));
+    const handler: Box = { x: 13.2, y: 0.4, z: 0.3, w: 1.8, d: 1.6, h: 1.8, tone: 'hi', hatch: true };
+    return {
+      boxes: [track, req, ...gates.map((g) => g.box), handler],
+      labels: [under({ ...req, y: 0, d: 2.4 }, 'request'), ...gates.map((g) => under(g.box, g.text)), under({ ...handler, y: 0, d: 2.4 }, 'handler')],
+    };
+  },
+  /** The handler (the lit block) behind its limits: a small body gets in, an oversized one is stopped at the wall. */
+  limits: (): Scene => {
+    const wall = (x: number, y: number, w: number, d: number): Box => ({ x, y, z: 0, w, d, h: 2.2, tone: 'base', hatch: true });
+    const small: Box = { x: 7.1, y: 3.6, z: 0, w: 0.8, d: 0.8, h: 0.7, tone: 'base' };
+    const big: Box = { x: 9.6, y: 3, z: 0, w: 2.2, d: 2.2, h: 2.2, tone: 'base', hatch: true };
+    return {
+      boxes: [
+        wall(0, 0, 8, 1), wall(0, 1, 1, 6), wall(7, 1, 1, 2.4), wall(7, 4.6, 1, 2.4), wall(0, 7, 8, 1),
+        { x: 3, y: 3, z: 0, w: 2, d: 2, h: 1.6, tone: 'hi', hatch: true },
+        small, big,
+      ],
+      lines: [{ points: [[9.6, 4.1, 0], [8.2, 4.1, 0]], dashed: true }],
+      labels: [under(small, '1 KiB'), under(big, '2 MiB → 413')],
+    };
+  },
+  /** An `async *` handler (the lit block) sending events down to a client, one after another. */
+  stream: (): Scene => {
+    const server: Box = { x: 0, y: 0, z: 0, w: 2.4, d: 2.4, h: 2.4, tone: 'hi', hatch: true };
+    const client: Box = { x: 12, y: 0.4, z: 0, w: 1.6, d: 1.6, h: 1.2, tone: 'base', hatch: true };
+    const events = [0, 1, 2, 3].map((i): Box => ({ x: 3.6 + i * 2, y: 0.85, z: 0, w: 0.7, d: 0.7, h: 0.7, tone: 'base' }));
+    return {
+      boxes: [server, ...events, client],
+      lines: [{ points: [[2.4, 1.2, 0], [12, 1.2, 0]], dashed: true }],
+      labels: [under(server, 'async *'), under({ ...events[1]!, y: 0, d: 2.4 }, 'event'), under(client, 'client')],
+    };
+  },
+  /** One schema (the lit block) and the four things made from it. */
+  schema: (): Scene => {
+    const schema: Box = { x: 3, y: 3, z: 0, w: 2.2, d: 2.2, h: 2.4, tone: 'hi', hatch: true };
+    const out = (x: number, y: number, text: string) => ({ box: { x, y, z: 0, w: 1.6, d: 1.6, h: 0.9, tone: 'base', hatch: true } as Box, text });
+    const outs = [out(3.3, -0.4, 'types'), out(-0.4, 3.3, '400'), out(6.8, 3.3, 'openapi'), out(3.3, 7, 'client')];
+    return {
+      boxes: [schema, ...outs.map((o) => o.box)],
+      lines: [
+        { points: [[4.1, 1.2, 0], [4.1, 3, 0]], dashed: true }, { points: [[1.2, 4.1, 0], [3, 4.1, 0]], dashed: true },
+        { points: [[5.2, 4.1, 0], [6.8, 4.1, 0]], dashed: true }, { points: [[4.1, 5.2, 0], [4.1, 7, 0]], dashed: true },
+      ],
+      labels: [under(schema, 'schema'), ...outs.map((o) => under(o.box, o.text))],
+    };
+  },
+  /** A controller (the lit block) with the services `inject()` hands it. */
+  inject: (): Scene => {
+    const ctrl: Box = { x: 5.4, y: 1.6, z: 0, w: 2.4, d: 2.4, h: 2.4, tone: 'hi', hatch: true };
+    const svc = (y: number, h: number, text: string) => ({ box: { x: 0, y, z: 0, w: 1.8, d: 1.8, h, tone: 'base', hatch: true } as Box, text });
+    const services = [svc(0, 1.4, 'TodoStore'), svc(3.8, 0.9, 'Db')];
+    return {
+      boxes: [ctrl, ...services.map((s) => s.box)],
+      lines: services.map((s) => ({ points: [[1.8, s.box.y + 0.9, 0], [5.4, s.box.y < 1 ? 2.4 : 3.2, 0]] as Vec3[], dashed: true })),
+      labels: [under(ctrl, 'inject()'), ...services.map((s) => under(s.box, s.text))],
+    };
+  },
   /** Steps toward a goal. */
   steps: (): Scene => ({
     boxes: [0, 1, 2, 3, 4].map((i) => ({ x: i * 1.5, y: 0, z: 0, w: 1.5, d: 4, h: 0.6 + i * 0.6, tone: i === 4 ? 'hi' : 'base', hatch: true })),
-  }),
-  /** One engine on a plinth, three ports on top. */
-  plinth: (): Scene => ({
-    boxes: [
-      { x: 0, y: 0, z: 0, w: 7, d: 7, h: 1.6, tone: 'base', hatch: true },
-      { x: 0.7, y: 0.7, z: 1.6, w: 1.6, d: 1.6, h: 1.4, tone: 'hi', hatch: true },
-      { x: 4.7, y: 0.7, z: 1.6, w: 1.6, d: 1.6, h: 1.4, tone: 'hi', hatch: true },
-      { x: 2.7, y: 4.7, z: 1.6, w: 1.6, d: 1.6, h: 1.4, tone: 'hi', hatch: true },
-    ],
   }),
 } satisfies Record<string, () => Scene>;
 
@@ -333,12 +287,6 @@ export function renderScene(scene: Scene, o: RenderOptions): string {
   for (const l of scene.lines ?? []) {
     out.push(`<polyline points="${l.points.map(pt).join(' ')}" fill="none" stroke="${lineColour}" stroke-width="1"${l.dashed ? ' stroke-dasharray="3 3"' : ''}/>`);
   }
-  for (const l of scene.labels ?? []) {
-    const [x, y] = project(l.at, unit);
-    out.push(
-      `<text x="${r2(x)}" y="${r2(y + 16)}" text-anchor="middle" fill="${lineColour}" font-family="Geist Mono, ui-monospace, monospace" font-size="9" letter-spacing="0.4">${esc(l.text)}</text>`,
-    );
-  }
   for (const [n, box] of paintOrder(scene.boxes).entries()) {
     const f = faces(box, unit);
     const tone = box.tone ?? 'base';
@@ -353,10 +301,17 @@ export function renderScene(scene: Scene, o: RenderOptions): string {
       '</g>',
     );
   }
+  // Labels last, so no block hides one.
+  for (const l of scene.labels ?? []) {
+    const [x, y] = project(l.at, unit);
+    out.push(
+      `<text x="${r2(x)}" y="${r2(y + 16)}" text-anchor="middle" fill="${lineColour}" font-family="Geist Mono, ui-monospace, monospace" font-size="9" letter-spacing="0.4">${esc(l.text)}</text>`,
+    );
+  }
   out.push('</svg>');
   return out.join('');
 }
 
-export function sceneByName(name: SceneName | 'days'): Scene {
-  return name === 'days' ? daysScene() : SCENES[name]();
+export function sceneByName(name: SceneName): Scene {
+  return SCENES[name]();
 }
