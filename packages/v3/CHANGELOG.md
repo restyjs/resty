@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `cache()` response caching middleware, a `Cache` service with `wrap()`, and `MemoryCache` (LRU) and
+  `RedisCache` stores, replacing v2's `@restyjs/cache` (experimental).
+
 ## 3.0.0-rc.1
 
 The first release of Resty.js v3, published as `@restyjs/core@next`. Version 2 stays on `latest`.
