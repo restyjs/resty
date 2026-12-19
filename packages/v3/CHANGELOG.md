@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 3.0.0-rc.2
+
+Every v2 plugin now has a v3 replacement inside `@restyjs/core`; see the plugin table in [MIGRATION.md](./MIGRATION.md#5-plugins).
 
 - `cache()` response caching middleware, a `Cache` service with `wrap()`, and `MemoryCache` (LRU) and
   `RedisCache` stores, replacing v2's `@restyjs/cache` (experimental).
