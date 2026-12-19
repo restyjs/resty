@@ -25,7 +25,10 @@ jobs:
         cache: 'pnpm'
         
     - name: Install dependencies
-      run: pnpm install --frozen-lockfile
+      # @prisma/client writes its default client outside its own package dir on
+      # postinstall. On a warm pnpm cache the side-effects cache skips that
+      # script, so @restyjs/prisma fails to build with no PrismaClient export.
+      run: pnpm install --frozen-lockfile --config.side-effects-cache=false
       
     - name: Build
       run: pnpm build

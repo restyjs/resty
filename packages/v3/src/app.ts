@@ -6,8 +6,14 @@ import { readMetadata, type HttpMethod, type RouteOptions } from "./metadata";
 import { buildOpenAPI, type OpenAPIOptions } from "./openapi";
 import type { StandardSchemaV1 } from "./standard-schema";
 
-export interface RestyOptions {
-    controllers: Constructor[];
+/**
+ * Controllers as a list, or as a record whose keys name them. The record form
+ * is what the typed client uses: `{ todos: TodoController }` gives `client.todos`.
+ */
+export type Controllers = Constructor[] | Record<string, Constructor>;
+
+export interface RestyOptions<C extends Controllers = Controllers> {
+    controllers: C;
     /** Overrides or extra values for the container, e.g. a fake service in tests. */
     providers?: Provider[];
     /** Hono middleware that runs before every route. */
@@ -21,12 +27,19 @@ export interface RestyOptions {
 export interface ResolvedRoute {
     method: HttpMethod;
     path: string;
+    /** The controller's key in a record of controllers, or its class name in a list. */
+    key: string;
     controller: Constructor;
     handler: string | symbol;
     options: RouteOptions;
 }
 
-export interface RestyApp {
+/** Where each handler lives: `manifest[controllerKey][methodName] = { method, path }`. JSON-safe. */
+export type Manifest = Record<string, Record<string, { method: HttpMethod; path: string }>>;
+
+export interface RestyApp<C extends Controllers = Controllers> {
+    /** Type-only: the controllers this app was built from, for `createClient<typeof app>`. */
+    readonly __controllers?: C;
     /** Web-standard handler: pass it to Bun.serve, Deno.serve, @hono/node-server or a worker. */
     fetch: (request: Request) => Response | Promise<Response>;
     /** Sends a request straight to the app, with no server. Handy in tests. */
@@ -37,6 +50,8 @@ export interface RestyApp {
     /** The underlying Hono app, for anything resty does not wrap. */
     hono: Hono;
     openapi: (options: OpenAPIOptions) => Record<string, unknown>;
+    /** The route manifest the typed client needs. Serve it, or write it to a file at build time. */
+    manifest: () => Manifest;
 }
 
 function joinPath(...parts: string[]): string {
@@ -128,14 +143,18 @@ function toResponse(c: HonoContext, result: unknown, ctx: RouteContext, options:
 }
 
 /** Creates a resty app from decorated controller classes. */
-export function resty(options: RestyOptions): RestyApp {
+export function resty<const C extends Controllers>(options: RestyOptions<C>): RestyApp<C> {
     const hono = new Hono();
     const container = new Container(options.providers);
     const routes: ResolvedRoute[] = [];
 
     for (const mw of options.middleware ?? []) hono.use(mw);
 
-    for (const controller of options.controllers) {
+    const entries: [string, Constructor][] = Array.isArray(options.controllers)
+        ? options.controllers.map((c) => [c.name, c])
+        : Object.entries(options.controllers);
+
+    for (const [key, controller] of entries) {
         const meta = readMetadata(controller);
         if (!meta.controller) {
             throw new TypeError(`${controller.name} is missing the @Controller() decorator`);
@@ -147,7 +166,7 @@ export function resty(options: RestyOptions): RestyApp {
             const middleware = [...meta.classMiddleware, ...meta.methodMiddleware(route.handler)];
             const tags = route.options.tags ?? meta.controller.tags;
             const options = { ...route.options, tags };
-            routes.push({ method: route.method, path, controller, handler: route.handler, options });
+            routes.push({ method: route.method, path, key, controller, handler: route.handler, options });
 
             const handler: MiddlewareHandler = async (c) => {
                 const ctx = await buildContext(c, options);
@@ -179,6 +198,15 @@ export function resty(options: RestyOptions): RestyApp {
         hono.get(options.openapi.path ?? "/openapi.json", (c) => c.json(doc));
     }
 
+    const manifest = (): Manifest => {
+        const out: Manifest = {};
+        for (const r of routes) {
+            if (typeof r.handler !== "string") continue;
+            (out[r.key] ??= {})[r.handler] = { method: r.method, path: r.path };
+        }
+        return out;
+    };
+
     return {
         fetch: (request) => hono.fetch(request),
         request: async (input, init) => hono.request(input, init),
@@ -186,5 +214,6 @@ export function resty(options: RestyOptions): RestyApp {
         container,
         hono,
         openapi,
+        manifest,
     };
 }
