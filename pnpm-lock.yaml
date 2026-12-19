@@ -68,12 +68,18 @@ importers:
       cors:
         specifier: ^2.8.5
         version: 2.8.5
+      express:
+        specifier: ^4.21.2
+        version: 4.22.1
       helmet:
         specifier: ^8.1.0
         version: 8.1.0
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
+      typedi:
+        specifier: ^0.10.0
+        version: 0.10.0
     devDependencies:
       '@types/compression':
         specifier: ^1.7.5
@@ -81,6 +87,9 @@ importers:
       '@types/cors':
         specifier: ^2.8.17
         version: 2.8.19
+      '@types/express':
+        specifier: ^5.0.0
+        version: 5.0.6
       '@types/node':
         specifier: ^20.0.0
         version: 20.19.27
