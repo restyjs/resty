@@ -22,7 +22,8 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
       and recipes for CORS, security headers, caching and databases ([#479](https://github.com/restyjs/resty/pull/479))
 - [x] Testing kit: `testApp()` with a typed in-memory client, provider overrides and `await using` ([#480](https://github.com/restyjs/resty/pull/480))
 - [x] [Migration guide](./MIGRATION.md) from v2, including running v3 inside an existing Express app ([#481](https://github.com/restyjs/resty/pull/481))
-- [x] `create-resty` starter: a notes API with auth, docs, MCP and typed-client tests (`packages/create-resty`)
+- [x] `create-resty` starter: a notes API with auth, docs, MCP and typed-client tests ([#482](https://github.com/restyjs/resty/pull/482))
+- [x] OpenTelemetry tracing: `otel()` server spans named by route, with W3C trace context
 
 ## Next
 
@@ -35,6 +36,5 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 - Run benchmarks in CI on a schedule and on Node 24, and track regressions.
 - Make request scope cheaper on Node 22, or turn it on automatically only when it is used.
 - MCP: streaming tool results (progress notifications), `subscriptions/listen`, resources and prompts.
-- OpenTelemetry tracing middleware with route names as span names.
 - Typed WebSockets.
 - Contract-first mode: generate controller stubs from an OpenAPI document.

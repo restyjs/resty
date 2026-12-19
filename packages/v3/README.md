@@ -226,6 +226,20 @@ it("creates a todo and sends mail", async () => {
 `testApp()` runs `onInit()` hooks first, `await using` (or `t.close()`) runs `onDestroy()`, and no port is
 opened, so tests run in parallel. For time, use your test runner's fake timers.
 
+## Tracing (OpenTelemetry)
+
+```ts
+import { otel } from "@restyjs/v3/otel";
+
+resty({ controllers, middleware: [otel()] });
+```
+
+Each request gets a server span that follows the OpenTelemetry HTTP conventions: named after the route template
+(`GET /todos/:id`), with `http.route`, `http.response.status_code`, and `error.type` plus the exception on 5xx.
+Incoming W3C `traceparent` headers are continued, and spans your services start (database calls, outgoing
+fetches, MCP tool calls) nest under the request. `@opentelemetry/api` is an optional peer dependency; register an
+SDK such as `@opentelemetry/sdk-node` at startup to export spans.
+
 ## API docs
 
 ```ts
