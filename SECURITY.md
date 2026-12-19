@@ -2,11 +2,15 @@
 
 ## Supported versions
 
-| Package                          | Status                                   |
-| -------------------------------- | ---------------------------------------- |
-| `@restyjs/v3` (packages/v3)      | In development. Security fixes land here first. |
-| `@restyjs/core` 2.x and plugins  | Maintenance only: security fixes on request.    |
-| Older than 2.0                   | Not supported.                           |
+| Package                                         | Status                                           |
+| ----------------------------------------------- | ------------------------------------------------ |
+| `@restyjs/core` 3.x and `@restyjs/create`       | Supported. Security fixes ship as patch releases. |
+| `@restyjs/core` 2.x and the v2 plugin packages  | Maintenance only: security fixes on request.      |
+| Older than 2.0                                  | Not supported.                                    |
+
+`@restyjs/core` 3.x has no runtime dependencies of its own: `hono` is a peer dependency, and `@opentelemetry/api`
+an optional one. Releases are published from GitHub Actions with npm trusted publishing and carry provenance
+statements, so `npm audit signatures` can check that a tarball was built from this repository.
 
 ## Reporting a vulnerability
 
@@ -36,11 +40,12 @@ Things v3 leaves to you, with recipes in packages/v3/README.md: CORS, security h
 
 ## Dependency alerts we accept
 
-These open Dependabot alerts don't reach code that runs in a v3 app. They were reviewed on 2026-12-19.
+These open Dependabot alerts don't reach code that runs in a v3 app. They were reviewed again on
+2026-12-19, before 3.0.0.
 
-- `vite` 5 and `esbuild` 0.21, through `vitepress` 1 in the private docs site. The issue only matters
-  when that site's dev server is exposed on a network. Vitepress 1 requires Vite 5. Revisit this
-  when vitepress 2 is stable.
+- `css-what` 7 (through `svgo`) and `fflate` 0.7.3 (through `satori`) in `website/`, which only run when the
+  docs site is built from our own Markdown and fonts. css-what 8 needs a `css-select` major that svgo doesn't
+  support yet.
 - `glob` 10 and `minimatch` 9, through `typeorm`, which is a dev dependency of the v2 typeorm plugin.
 - `@faker-js/faker` 5, pinned by `postman-collection` (v2 postman plugin). The issue is in
   `helpers.fake`, which the plugin doesn't call.
