@@ -45,6 +45,17 @@ const app = resty({ controllers: [TodoController] });
 export default { fetch: app.fetch }; // Bun, Workers; or serve(app) from @hono/node-server
 ```
 
+
+## Start a project
+
+```sh
+node packages/create-resty/bin/create-resty.js my-api --resty file:$PWD/packages/v3
+# after the first release: npm create resty@latest my-api
+```
+
+The starter is a small notes API with a `bearer()` guard, OpenAPI docs at `/docs`, MCP tools and tests through
+the typed client.
+
 ## Lifecycle and request scope
 
 ```ts

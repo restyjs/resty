@@ -1,0 +1,21 @@
+{
+  "name": "create-resty",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Scaffold a Resty.js v3 API: typed controllers, OpenAPI docs, a typed client and tests",
+  "type": "module",
+  "bin": {
+    "create-resty": "./bin/create-resty.js"
+  },
+  "files": [
+    "bin",
+    "template"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

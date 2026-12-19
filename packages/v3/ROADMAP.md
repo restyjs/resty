@@ -21,13 +21,14 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 - [x] Auth guards (`bearer`, `apiKey`), rate limiting with IETF RateLimit headers, OpenAPI security docs,
       and recipes for CORS, security headers, caching and databases ([#479](https://github.com/restyjs/resty/pull/479))
 - [x] Testing kit: `testApp()` with a typed in-memory client, provider overrides and `await using` ([#480](https://github.com/restyjs/resty/pull/480))
-- [x] [Migration guide](./MIGRATION.md) from v2, including running v3 inside an existing Express app
+- [x] [Migration guide](./MIGRATION.md) from v2, including running v3 inside an existing Express app ([#481](https://github.com/restyjs/resty/pull/481))
+- [x] `create-resty` starter: a notes API with auth, docs, MCP and typed-client tests (`packages/create-resty`)
 
 ## Next
 
-1. **A `create-resty` starter** that scaffolds a v3 app with tests, docs and the typed client.
-2. **Release.** Promote `@restyjs/v3` to `@restyjs/core@3` on npm under a `next` tag. This needs Satish's
-   go-ahead, because publishing can't be undone.
+1. **Release.** Promote `@restyjs/v3` to `@restyjs/core@3` on npm under a `next` tag. This needs Satish's
+   go-ahead, because publishing can't be undone. `create-resty` is published with it, since its template
+   depends on `@restyjs/v3@next`.
 
 ## Ideas to evaluate
 
