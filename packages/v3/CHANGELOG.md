@@ -4,6 +4,10 @@
 
 - `cache()` response caching middleware, a `Cache` service with `wrap()`, and `MemoryCache` (LRU) and
   `RedisCache` stores, replacing v2's `@restyjs/cache` (experimental).
+- `jwt()` guard with `sign()`, for shared secrets, key pairs and JWKS (replaces `@restyjs/jwt`).
+- `@restyjs/core/password`: scrypt `hashPassword`, `verifyPassword` and `needsRehash` (replaces `@restyjs/argon2`).
+- `loadEnv(schema)` checks environment variables and `.env` with any Standard Schema (replaces `@restyjs/config`).
+- The bookmarks example uses all three.
 
 ## 3.0.0-rc.1
 

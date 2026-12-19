@@ -2,7 +2,7 @@ import { ClientError } from "@restyjs/v3/client";
 import { testApp } from "@restyjs/v3/testing";
 import { describe, expect, it } from "vitest";
 import { options } from "./app";
-import { hashPassword, verifyPassword } from "./auth";
+import { hashPassword, verifyPassword } from "@restyjs/v3/password";
 import { loadEnv } from "./env";
 
 // Each test gets a fresh in-memory Postgres (PGlite) with the real migrations applied.

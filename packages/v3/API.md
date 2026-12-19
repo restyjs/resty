@@ -66,9 +66,12 @@ Dropping a Node version happens only in a major release, and only after it reach
 | `Ws`, `WsCtx`, `WsOptions`, `WsHandlers`, `WsSocket`, `resty({ websocket })`, client `ClientSocket` | Young API; may gain AsyncAPI docs and backpressure |
 | `otel` (`@restyjs/core/otel`), `OtelOptions` | Follows OpenTelemetry's HTTP semantic conventions |
 | `cache`, `Cache`, `MemoryCache`, `RedisCache`, `CacheStore`, `CacheOptions`, `ResponseCache`, `ResponseCacheOptions`, `RedisLike` | New in rc.2; options may change with feedback |
+| `jwt`, `JwtGuard`, `JwtOptions`, `JwtSecretOptions`, `JwtKeyPairOptions`, `JwtJwksOptions`, `JwtClaims`, `JwtKey` | New in rc.2 |
+| `loadEnv`, `EnvError`, `LoadEnvOptions` | New in rc.2 |
+| `hashPassword`, `verifyPassword`, `needsRehash`, `PasswordOptions` (`@restyjs/core/password`) | New in rc.2; the hash format is stable, options may grow |
 | `documented`, `MiddlewareDocs`, `SecurityScheme` | May merge into a broader middleware metadata API |
 | `buildOpenAPI`, `ResolvedRoute`, `app.routes` | Exposes internals; `app.openapi()` is the stable way to get the document |
 
 ## Internal
 
-Anything not listed here, including files under `dist/` other than the four entry points, can change in any release.
+Anything not listed here, including files under `dist/` other than the five entry points, can change in any release.

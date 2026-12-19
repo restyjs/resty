@@ -38,5 +38,16 @@ export {
     type ResponseCacheOptions,
     type RedisLike,
 } from "./cache";
+export {
+    jwt,
+    type JwtGuard,
+    type JwtOptions,
+    type JwtSecretOptions,
+    type JwtKeyPairOptions,
+    type JwtJwksOptions,
+    type JwtClaims,
+    type JwtKey,
+} from "./jwt";
+export { loadEnv, EnvError, type LoadEnvOptions } from "./config";
 export { documented, type MiddlewareDocs, type SecurityScheme } from "./documented";
 export { sse, SseEvent, sseResponse, type SseOptions } from "./streaming";

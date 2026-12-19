@@ -8,12 +8,12 @@ health checks, graceful shutdown and a container image.
 | --- | --- |
 | Database | Postgres through [Drizzle ORM](https://orm.drizzle.team). SQL migrations in `drizzle/`, applied on startup |
 | Local dev and tests | [PGlite](https://pglite.dev), an embedded Postgres: no Docker or database server needed |
-| Accounts | scrypt password hashes (OWASP parameters), HS256 JWTs from `/auth/login`, a `bearer()` guard |
+| Accounts | `hashPassword()` from `@restyjs/v3/password` (scrypt, OWASP parameters), and a `jwt()` guard that also signs the tokens `/auth/login` returns |
 | Brute force | `rateLimit()` on register and login, 10 per minute per client IP |
 | Data isolation | Every bookmark query is scoped to the signed-in user; other users' ids answer 404 |
 | Pagination | Keyset (`?cursor=`), backed by a `(user_id, id)` index |
 | Errors | RFC 9457 problem details (`errorFormat: "problem"`) |
-| Config | `src/env.ts` validates the environment with Zod and refuses to start in production without secrets |
+| Config | `src/env.ts` checks the environment (and `.env`, if present) with `loadEnv()` and a Zod schema, and refuses to start in production without secrets |
 | Operations | `/health` (liveness), `/ready` (database ping), graceful SIGTERM, security headers, a 15 s request timeout |
 | Docs and agents | OpenAPI at `/openapi.json`, a reference at `/docs`, MCP tools at `/mcp` |
 
