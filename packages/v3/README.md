@@ -119,6 +119,76 @@ resty({
 - **Safety:** browser `Origin`s other than your own are refused (`allowedOrigins` to widen). Streaming routes and
   routes with header schemas can't be tools yet.
 
+## Auth, rate limits and other middleware
+
+Any Hono middleware works with `@Use()` on a controller or route, or in the app's `middleware`. resty adds a
+few that know about your API docs and the current user.
+
+```ts
+import { apiKey, bearer, rateLimit, Use } from "@restyjs/v3";
+
+const auth = bearer<User>({ verify: (token) => sessions.find(token), realm: "todos" });
+
+@Controller("/todos")
+@Use(auth, rateLimit({ limit: 100, window: 60, key: (c) => auth.user(c).id }))
+class TodoController {
+    @Get()
+    list(ctx: Ctx) {
+        return this.todos.listFor(auth.user(ctx)); // typed as User
+    }
+
+    @Delete("/:id")
+    @Use(auth.where((u) => u.role === "admin", "Admins only")) // 403 otherwise
+    remove(ctx: Ctx) { /* ... */ }
+}
+```
+
+- **Guards.** `bearer()` (RFC 6750 `WWW-Authenticate` on 401) and `apiKey()` take a `verify` function that
+  returns the user or a falsy value, so any JWT library, session store or token introspection fits.
+  `auth.user()` works in handlers and, through request scope, in any service below them. `auth.optional()`
+  lets anonymous requests through, and `auth.where(check)` adds a 403 check without verifying twice.
+- **Rate limits.** `rateLimit()` counts fixed windows per client IP, user or any key, sends the IETF
+  `RateLimit-Policy` and `RateLimit` headers, and answers 429 with `Retry-After`. The default store is in
+  memory; implement `RateLimitStore` over Redis to share limits across instances. Behind a proxy, set
+  `trustProxy: true` to key by `X-Forwarded-For`.
+- **Docs for free.** Guards add `security` and `components.securitySchemes` to the OpenAPI document, plus
+  401/403/429 responses. Wrap any other middleware with `documented()` to do the same:
+
+  ```ts
+  import { jwt } from "hono/jwt";
+  const auth = documented(jwt({ secret, alg: "HS256" }), {
+      security: { name: "jwt", scheme: { type: "http", scheme: "bearer", bearerFormat: "JWT" } },
+  });
+  ```
+- **MCP.** Tool calls run as real requests and forward the caller's `authorization` header, so guards apply
+  to agents exactly as they do to HTTP clients.
+
+### Recipes
+
+```ts
+import { cors } from "hono/cors";
+import { secureHeaders } from "hono/secure-headers";
+import { etag } from "hono/etag";
+
+resty({
+    controllers,
+    middleware: [cors({ origin: "https://app.example.com" }), secureHeaders(), etag()],
+});
+```
+
+- **Caching.** `etag()` gives conditional GETs (304s). Set `Cache-Control` per route with
+  `ctx.set.headers.set("cache-control", "public, max-age=60")`.
+- **Databases.** Wrap the client in a provider and let lifecycle hooks connect and disconnect it:
+
+  ```ts
+  class Db implements OnInit, OnDestroy {
+      client = new PrismaClient(); // or drizzle(pool)
+      onInit() { return this.client.$connect(); }
+      onDestroy() { return this.client.$disconnect(); }
+  }
+  class TodoRepo { db = inject(Db); list() { return this.db.client.todo.findMany(); } }
+  ```
+
 ## API docs
 
 ```ts
@@ -214,6 +284,4 @@ See the [roadmap](./ROADMAP.md) for what's next.
 - Client caveat: every public method of a controller shows up on the client type, because decorators can't
   change types. Calling one that isn't a route throws a clear error.
 - Request-scoped providers (today every provider is an app-wide singleton).
-- Porting the v2 plugin packages (jwt, rate-limit, cache): most map to existing Hono middleware.
-- Benchmarks against v2, NestJS and plain Hono.
 - A migration guide from v2.

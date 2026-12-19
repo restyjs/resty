@@ -56,6 +56,8 @@ export interface ResolvedRoute {
     options: RouteOptions;
     /** True for `async *` handlers, which respond with server-sent events. */
     streaming: boolean;
+    /** Every middleware the route runs: the app's, then the controller's, then the route's own. */
+    middleware: MiddlewareHandler[];
 }
 
 /** Where each handler lives: `manifest[controllerKey][methodName] = { method, path }`. JSON-safe. */
@@ -280,7 +282,16 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
             const tags = route.options.tags ?? controllerDef.tags;
             const options = { ...route.options, tags };
             const streaming = isAsyncGeneratorFunction(instance[route.handler]);
-            routes.push({ method: route.method, path, key, controller, handler: route.handler, options, streaming });
+            routes.push({
+                method: route.method,
+                path,
+                key,
+                controller,
+                handler: route.handler,
+                options,
+                streaming,
+                middleware: [...(appOptions.middleware ?? []), ...middleware],
+            });
 
             const simple =
                 !options.params && !options.query && !options.headers && !options.body &&
@@ -303,7 +314,7 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
 
     hono.onError((error, c) => {
         if (error instanceof HttpError) {
-            return c.json(error.toJSON(), error.status as 400);
+            return c.json(error.toJSON(), error.status as 400, error.headers);
         }
         // Errors from Hono middleware (e.g. jwt, bearerAuth) carry their own response.
         const maybe = error as { getResponse?: () => Response };
