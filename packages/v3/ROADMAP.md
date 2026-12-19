@@ -15,23 +15,22 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 - [x] Typed client from controllers, no codegen for types ([#473](https://github.com/restyjs/resty/pull/473))
 - [x] Zero-config JSON Schema (Standard JSON Schema) and an API reference page ([#474](https://github.com/restyjs/resty/pull/474))
 - [x] Lifecycle hooks, graceful shutdown, request-scoped values and request ids ([#475](https://github.com/restyjs/resty/pull/475))
-- [x] Server-sent events from `async *` handlers, with a typed streaming client
+- [x] Server-sent events from `async *` handlers, with a typed streaming client ([#476](https://github.com/restyjs/resty/pull/476))
+- [x] MCP endpoint exposing routes as AI agent tools (2026-07-28 stateless plus legacy clients)
 
 ## Next
 
-1. **MCP.** Expose chosen routes as [Model Context Protocol](https://modelcontextprotocol.io) tools over
-   Streamable HTTP, reusing route schemas as tool input schemas, so AI agents can call the API with no
-   second server.
-2. **Benchmarks.** Requests/sec and latency against v2 (Express), plain Hono, Fastify and NestJS, in CI.
-3. **Ecosystem ports.** Auth (JWT/bearer), rate limiting, caching, CORS and security headers as documented
+1. **Benchmarks.** Requests/sec and latency against v2 (Express), plain Hono, Fastify and NestJS, in CI.
+2. **Ecosystem ports.** Auth (JWT/bearer), rate limiting, caching, CORS and security headers as documented
    recipes on Hono middleware, plus Prisma/Drizzle examples.
-4. **Testing kit.** `testApp()` helpers: typed client against `app.fetch`, provider overrides, fake clock.
-5. **Migration guide from v2** and a `create-resty` starter.
-6. **Release.** Promote `@restyjs/v3` to `@restyjs/core@3` on npm under a `next` tag. This needs Satish's
+3. **Testing kit.** `testApp()` helpers: typed client against `app.fetch`, provider overrides, fake clock.
+4. **Migration guide from v2** and a `create-resty` starter.
+5. **Release.** Promote `@restyjs/v3` to `@restyjs/core@3` on npm under a `next` tag. This needs Satish's
    go-ahead, because publishing can't be undone.
 
 ## Ideas to evaluate
 
+- MCP: streaming tool results (progress notifications), `subscriptions/listen`, resources and prompts.
 - OpenTelemetry tracing middleware with route names as span names.
 - Typed WebSockets.
 - Contract-first mode: generate controller stubs from an OpenAPI document.

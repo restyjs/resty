@@ -26,6 +26,24 @@ export interface RouteOptions extends RouteSchemas {
     summary?: string;
     description?: string;
     tags?: string[];
+    /** Expose this route as an MCP tool for AI agents. Needs the app's `mcp` option. */
+    mcp?: boolean | McpToolOptions;
+}
+
+export interface McpToolOptions {
+    /** Tool name. Defaults to `<controller>_<method>`, e.g. `todos_create`. */
+    name?: string;
+    /** Display name for clients. */
+    title?: string;
+    /** What the tool does, for the model. Defaults to the route's description or summary. */
+    description?: string;
+    /** Behaviour hints. Clients treat them as untrusted. Defaults derive from the HTTP method. */
+    annotations?: {
+        readOnlyHint?: boolean;
+        destructiveHint?: boolean;
+        idempotentHint?: boolean;
+        openWorldHint?: boolean;
+    };
 }
 
 export interface RouteDefinition {

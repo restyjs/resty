@@ -12,11 +12,12 @@ const routes = {
         query: z.object({ done: z.enum(["true", "false"]).transform((v) => v === "true").optional() }),
         response: z.array(Todo),
         summary: "List todos",
+        mcp: true,
     },
-    get: { ...byId, response: Todo, summary: "Get a todo" },
-    create: { body: NewTodo, response: Todo, status: 201, summary: "Create a todo" },
-    update: { ...byId, body: TodoPatch, response: Todo, summary: "Update a todo" },
-    remove: { ...byId, summary: "Delete a todo" },
+    get: { ...byId, response: Todo, summary: "Get a todo", mcp: true },
+    create: { body: NewTodo, response: Todo, status: 201, summary: "Create a todo", mcp: true },
+    update: { ...byId, body: TodoPatch, response: Todo, summary: "Update a todo", mcp: true },
+    remove: { ...byId, summary: "Delete a todo", mcp: { description: "Delete a todo. This cannot be undone." } },
 };
 
 @Controller("/todos", { tags: ["todos"] })
@@ -62,5 +63,7 @@ export const app = resty({
     middleware: [logger(), cors()],
     // Zod 4 schemas convert to JSON Schema on their own. The API reference is served at /docs.
     openapi: { info: { title: "Todos", version: "1.0.0" } },
+    // AI agents can use the routes marked `mcp` as tools at POST /mcp.
+    mcp: { name: "todos", version: "1.0.0", instructions: "A todo list. Creating needs a bearer token." },
     onError: (error) => console.error(error),
 });

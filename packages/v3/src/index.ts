@@ -15,7 +15,8 @@ export {
     type ValidationIssue,
     type RequestPart,
 } from "./errors";
-export type { RouteOptions, RouteSchemas, HttpMethod } from "./metadata";
+export type { RouteOptions, RouteSchemas, HttpMethod, McpToolOptions } from "./metadata";
+export { type McpOptions, MODERN_VERSIONS as MCP_MODERN_VERSIONS, LEGACY_VERSIONS as MCP_LEGACY_VERSIONS } from "./mcp";
 export { buildOpenAPI, type OpenAPIOptions } from "./openapi";
 export { toJSONSchema, type JSONSchema, type JSONSchemaConverter } from "./json-schema";
 export type { StandardSchemaV1 } from "./standard-schema";

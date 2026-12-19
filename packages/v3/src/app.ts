@@ -7,6 +7,7 @@ import { HttpError, ValidationError, type RequestPart, type ValidationIssue } fr
 import { readMetadata, type HttpMethod, type RouteOptions } from "./metadata";
 import { buildOpenAPI, docsPage, type OpenAPIOptions } from "./openapi";
 import type { StandardSchemaV1 } from "./standard-schema";
+import { mountMcp, type McpOptions } from "./mcp";
 import { isAsyncGeneratorFunction, isAsyncIterable, sseResponse } from "./streaming";
 
 /**
@@ -31,6 +32,11 @@ export interface RestyOptions<C extends Controllers = Controllers> {
      * echoed in the response header and readable with `requestId()`. On by default.
      */
     requestId?: false | { headerName?: string };
+    /**
+     * Serve a Model Context Protocol endpoint so AI agents can call routes
+     * marked with `mcp: true` as tools. Off unless set.
+     */
+    mcp?: McpOptions;
     /** Called with every error that is not an HttpError, before the 500 response. */
     onError?: (error: unknown, c: HonoContext) => void;
 }
@@ -229,6 +235,8 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
         options.onError?.(error, c);
         return c.json({ error: "Internal Server Error" }, 500);
     });
+
+    if (options.mcp) mountMcp(hono, routes, { toJSONSchema: options.openapi?.toJSONSchema, ...options.mcp });
 
     hono.notFound((c) => c.json({ error: "Not Found" }, 404));
 
