@@ -1,5 +1,5 @@
-import { ClientError } from "@restyjs/v3/client";
-import { testApp } from "@restyjs/v3/testing";
+import { ClientError } from "@restyjs/core/client";
+import { testApp } from "@restyjs/core/testing";
 import { expect, it } from "vitest";
 import { options } from "./app";
 

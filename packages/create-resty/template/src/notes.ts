@@ -1,4 +1,4 @@
-import { NotFound } from "@restyjs/v3";
+import { NotFound } from "@restyjs/core";
 import { z } from "zod";
 
 export const Note = z.object({ id: z.number().int(), text: z.string().min(1), createdAt: z.iso.datetime() });

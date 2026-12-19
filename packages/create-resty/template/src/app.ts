@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, Post, Use, bearer, inject, resty, type Ctx, type RestyOptions } from "@restyjs/v3";
+import { Controller, Delete, Get, Post, Use, bearer, inject, resty, type Ctx, type RestyOptions } from "@restyjs/core";
 import { cors } from "hono/cors";
 import { z } from "zod";
 import { NewNote, Note, NoteStore } from "./notes";

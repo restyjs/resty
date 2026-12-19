@@ -1,7 +1,7 @@
-# @restyjs/v3 (prototype)
+# Resty.js v3
 
-> Status: **prototype**, private, not published. It exists so we can judge whether a v3 of
-> resty is worth building. Resty v2 (`@restyjs/core`) is in maintenance mode.
+> Status: **release candidate**. Install it with `npm install @restyjs/core@next`. Version 2 stays on
+> `latest` (`@restyjs/core@2`) and is in maintenance mode. See [API.md](./API.md) for what is stable.
 
 Nest-style controllers, done the modern way:
 
@@ -20,7 +20,7 @@ Nest-style controllers, done the modern way:
   from the handlers, with no codegen step for types.
 
 ```ts
-import { Controller, Get, Post, inject, resty, type Ctx } from "@restyjs/v3";
+import { Controller, Get, Post, inject, resty, type Ctx } from "@restyjs/core";
 import { z } from "zod";
 
 const create = { body: z.object({ title: z.string().min(1) }), status: 201 };
@@ -49,8 +49,8 @@ export default { fetch: app.fetch }; // Bun, Workers; or serve(app) from @hono/n
 ## Start a project
 
 ```sh
-node packages/create-resty/bin/create-resty.js my-api --resty file:$PWD/packages/v3
-# after the first release: npm create resty@latest my-api
+npm create @restyjs@next my-api
+# or by hand: npm install @restyjs/core@next hono zod
 ```
 
 The starter is a small notes API with a `bearer()` guard, OpenAPI docs at `/docs`, MCP tools and tests through
@@ -81,7 +81,8 @@ export default { fetch: app.fetch };
 ```
 
 Node can strip TypeScript types but can't compile decorators, so run TypeScript sources with `tsx`, or build first.
-Bun and Deno compile standard decorators themselves. Run the smoke test locally with `pnpm test:runtime`,
+Bun and Deno compile standard decorators themselves. Vitest 3 and 4 work out of the box; Vitest 5 runs on Vite 8,
+whose compiler (Oxc) only supports TypeScript's legacy decorators so far, so stay on Vitest 4 until that changes. Run the smoke test locally with `pnpm test:runtime`,
 `bun runtime/smoke.ts` or `deno run -A runtime/smoke.ts` after `pnpm build`.
 
 ## Lifecycle and request scope
@@ -177,7 +178,7 @@ Any Hono middleware works with `@Use()` on a controller or route, or in the app'
 few that know about your API docs and the current user.
 
 ```ts
-import { apiKey, bearer, rateLimit, Use } from "@restyjs/v3";
+import { apiKey, bearer, rateLimit, Use } from "@restyjs/core";
 
 const auth = bearer<User>({ verify: (token) => sessions.find(token), realm: "todos" });
 
@@ -261,10 +262,10 @@ OpenAPI documents the error schemas for the format you chose, and the typed clie
 
 ## Testing
 
-`@restyjs/v3/testing` builds the app in memory with fakes swapped in and hands you the typed client:
+`@restyjs/core/testing` builds the app in memory with fakes swapped in and hands you the typed client:
 
 ```ts
-import { testApp } from "@restyjs/v3/testing";
+import { testApp } from "@restyjs/core/testing";
 
 it("creates a todo and sends mail", async () => {
     const mailer = new FakeMailer();
@@ -344,7 +345,7 @@ For request timeouts, use Hono's middleware: `middleware: [timeout(10_000)]` fro
 ## Tracing (OpenTelemetry)
 
 ```ts
-import { otel } from "@restyjs/v3/otel";
+import { otel } from "@restyjs/core/otel";
 
 resty({ controllers, middleware: [otel()] });
 ```
@@ -378,7 +379,7 @@ export const app = resty({ controllers: { todos: TodoController } });
 
 ```ts
 // client: only types come from the server code
-import { createClient, ClientError } from "@restyjs/v3/client";
+import { createClient, ClientError } from "@restyjs/core/client";
 import type { app } from "../server/app";
 import manifest from "./manifest.gen.json"; // app.manifest(), written at build time
 

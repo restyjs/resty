@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Scaffolds a Resty.js v3 API. Usage: npm create resty@latest my-api
+// Scaffolds a Resty.js v3 API. Usage: npm create @restyjs@next my-api
 import { cpSync, existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,14 +8,14 @@ import { parseArgs } from "node:util";
 const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
-        // Which @restyjs/v3 to depend on, e.g. a local `file:` path while developing resty itself.
+        // Which @restyjs/core to depend on, e.g. a local `file:` path while developing resty itself.
         resty: { type: "string", default: "next" },
         help: { type: "boolean", short: "h" },
     },
 });
 
 if (values.help || positionals.length === 0) {
-    console.log("Usage: npm create resty@latest <directory>\n\nCreates a Resty.js v3 API with docs, a typed client and tests.");
+    console.log("Usage: npm create @restyjs@next <directory>\n\nCreates a Resty.js v3 API with docs, a typed client and tests.");
     process.exit(values.help ? 0 : 1);
 }
 

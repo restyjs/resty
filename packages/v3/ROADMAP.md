@@ -22,7 +22,7 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
       and recipes for CORS, security headers, caching and databases ([#479](https://github.com/restyjs/resty/pull/479))
 - [x] Testing kit: `testApp()` with a typed in-memory client, provider overrides and `await using` ([#480](https://github.com/restyjs/resty/pull/480))
 - [x] [Migration guide](./MIGRATION.md) from v2, including running v3 inside an existing Express app ([#481](https://github.com/restyjs/resty/pull/481))
-- [x] `create-resty` starter: a notes API with auth, docs, MCP and typed-client tests ([#482](https://github.com/restyjs/resty/pull/482))
+- [x] Project starter (`npm create @restyjs`): a notes API with auth, docs, MCP and typed-client tests ([#482](https://github.com/restyjs/resty/pull/482))
 - [x] OpenTelemetry tracing: `otel()` server spans named by route, with W3C trace context ([#483](https://github.com/restyjs/resty/pull/483))
 - [x] Benchmarks in CI on Node 22 and 24, failing on regressions relative to Hono ([#484](https://github.com/restyjs/resty/pull/484))
 - [x] MCP: streaming routes as tools with progress notifications, cacheable `tools/list`, `_meta` trace context ([#485](https://github.com/restyjs/resty/pull/485))
@@ -42,9 +42,9 @@ Goal: nothing in v3 should be a prototype shortcut. Each item is its own PR.
 
 ## Next
 
-1. **Release.** Promote `@restyjs/v3` to `@restyjs/core@3` on npm under a `next` tag. This needs Satish's
-   go-ahead, because publishing can't be undone. `create-resty` is published with it, since its template
-   depends on `@restyjs/v3@next`.
+1. **Release candidate.** `@restyjs/core@3.0.0-rc.1` and the `@restyjs/create` starter on the `next` tag
+   (approved 2026-12-19). `scripts/release-v3.mjs` stages the packages; pushing a `v3.*` tag publishes them.
+2. **Stable 3.0.0** on `latest` once the release candidate has had real use.
 
 ## Ideas to evaluate
 
