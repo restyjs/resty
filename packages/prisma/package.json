@@ -38,16 +38,15 @@
         "node": ">=20.0.0"
     },
     "peerDependencies": {
-        "@restyjs/core": "^2.0.1",
-        "@prisma/client": "^5.0.0"
+        "@prisma/client": "^5.0.0",
+        "@restyjs/core": "^2.0.1"
     },
-    "dependencies": {},
     "devDependencies": {
+        "@prisma/client": "^6.19.3",
         "@restyjs/core": "workspace:*",
-        "@prisma/client": "^6.1.0",
-        "@types/node": "^22.10.2",
-        "typescript": "^5.7.2",
-        "vitest": "^3.2.6"
+        "@types/node": "^22.20.8",
+        "typescript": "^5.9.3",
+        "vitest": "^4.1.12"
     },
     "keywords": [
         "resty",

@@ -9,19 +9,19 @@
     "dependencies": {
         "@restyjs/core": "workspace:*",
         "@restyjs/jwt": "workspace:*",
+        "compression": "^1.8.2",
+        "cors": "^2.8.6",
+        "express": "^4.22.3",
+        "helmet": "^8.3.1",
         "reflect-metadata": "^0.2.2",
-        "cors": "^2.8.5",
-        "helmet": "^8.1.0",
-        "compression": "^1.7.4",
-        "typedi": "^0.10.0",
-        "express": "^4.21.2"
+        "typedi": "^0.10.0"
     },
     "devDependencies": {
-        "tsx": "^4.7.0",
-        "typescript": "^5.0.0",
-        "@types/node": "^20.0.0",
-        "@types/cors": "^2.8.17",
-        "@types/compression": "^1.7.5",
-        "@types/express": "^5.0.0"
+        "@types/compression": "^1.8.1",
+        "@types/cors": "^2.8.19",
+        "@types/express": "^5.0.6",
+        "@types/node": "^20.19.43",
+        "tsx": "^4.23.16",
+        "typescript": "^5.9.3"
     }
 }

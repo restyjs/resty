@@ -46,10 +46,10 @@
   },
   "devDependencies": {
     "@restyjs/core": "workspace:*",
-    "@types/node": "^22.10.2",
+    "@types/node": "^22.20.8",
     "typeorm": "^0.3.31",
-    "typescript": "^5.7.2",
-    "vitest": "^3.2.6"
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
   },
   "keywords": [
     "resty",

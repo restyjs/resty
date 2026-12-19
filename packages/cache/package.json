@@ -41,15 +41,15 @@
         "@restyjs/core": "^2.0.1"
     },
     "dependencies": {
-        "ioredis": "^5.4.1"
+        "ioredis": "^5.11.1"
     },
     "devDependencies": {
         "@restyjs/core": "workspace:*",
-        "@types/express": "^5.0.0",
-        "@types/node": "^22.10.2",
-        "express": "^4.21.2",
-        "typescript": "^5.7.2",
-        "vitest": "^3.2.6"
+        "@types/express": "^5.0.6",
+        "@types/node": "^22.20.8",
+        "express": "^4.22.3",
+        "typescript": "^5.9.3",
+        "vitest": "^4.1.12"
     },
     "keywords": [
         "resty",
