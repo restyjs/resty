@@ -1,18 +1,16 @@
 {
     "name": "@restyjs/docs",
-    "version": "1.0.0",
+    "version": "3.0.0",
     "type": "module",
     "private": true,
+    "description": "The restyjs.com documentation site",
     "scripts": {
         "dev": "vitepress dev",
         "build": "vitepress build",
         "preview": "vitepress preview"
     },
-    "dependencies": {
+    "devDependencies": {
         "vitepress": "^1.6.4",
         "vue": "^3.5.48"
-    },
-    "devDependencies": {
-        "@restyjs/core": "workspace:*"
     }
 }

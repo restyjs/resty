@@ -50,7 +50,7 @@ const published = (name) => {
 const shared = {
     license: "MIT",
     author: "Satish Babariya",
-    homepage: "https://github.com/restyjs/resty/tree/master/packages/v3#readme",
+    homepage: "https://restyjs.com",
     bugs: "https://github.com/restyjs/resty/issues",
     publishConfig: { access: "public", tag },
 };

@@ -1,0 +1,82 @@
+name: Docs
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "packages/docs/**"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "packages/docs/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.pages.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # lastUpdated timestamps come from git history
+
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter @restyjs/docs
+
+      # GitHub Pages serves the site under /resty/ until a custom domain (restyjs.com) is set in
+      # Settings > Pages, then at the root. configure-pages reports which, so the build needs no edits
+      # when the domain is switched on. Pull requests build with the root base to check links.
+      - name: Configure Pages
+        id: pages
+        if: github.event_name != 'pull_request'
+        # Fails until Pages is turned on (Settings > Pages > Source: GitHub Actions). Build anyway, skip deploy.
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+
+      - name: Pages not enabled
+        if: github.event_name != 'pull_request' && steps.pages.outcome != 'success'
+        run: echo "::warning::GitHub Pages is off for this repository. Turn it on in Settings > Pages (Source - GitHub Actions) to deploy the docs."
+
+      - name: Build
+        run: pnpm --filter @restyjs/docs build
+        env:
+          DOCS_BASE: ${{ steps.pages.outputs.base_path }}/
+
+      - name: Upload site
+        if: steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: packages/docs/.vitepress/dist
+
+  deploy:
+    if: needs.build.outputs.pages == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

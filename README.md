@@ -64,7 +64,8 @@ npx resty dev
 
 ## Documentation
 
-Browse `packages/docs`.
+The v3 docs live at [restyjs.com](https://restyjs.com) (source in [`packages/docs`](./packages/docs)). Run them
+locally with `pnpm --filter @restyjs/docs dev`.
 
 ## Examples
 
