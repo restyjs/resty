@@ -1,9 +1,12 @@
-import { Controller, Delete, Get, Patch, Post, Use, inject, resty, type Ctx } from "@restyjs/v3";
-import { bearerAuth } from "hono/bearer-auth";
+import { Controller, Delete, Get, Patch, Post, Use, bearer, inject, rateLimit, resty, type Ctx, type RestyOptions } from "@restyjs/v3";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { z } from "zod";
 import { NewTodo, Todo, TodoPatch, TodoService } from "./todos";
+
+const token = process.env.API_TOKEN ?? "dev-token";
+/** Writes need `Authorization: Bearer <API_TOKEN>`. Swap `verify` for a JWT or session lookup. */
+export const auth = bearer({ verify: (t) => (t === token ? { name: "admin" } : undefined), realm: "todos" });
 
 const byId = { params: z.object({ id: z.coerce.number().int().positive() }) };
 
@@ -41,7 +44,7 @@ export class TodoController {
     }
 
     @Post("", routes.create)
-    @Use(bearerAuth({ token: process.env.API_TOKEN ?? "dev-token" }))
+    @Use(auth, rateLimit({ limit: 30, window: 60 }))
     create({ body }: Ctx<typeof routes.create>) {
         return this.todos.create(body);
     }
@@ -57,7 +60,7 @@ export class TodoController {
     }
 }
 
-export const app = resty({
+export const options = {
     // Record form: the keys name the controllers on the typed client (`api.todos`).
     controllers: { todos: TodoController },
     middleware: [logger(), cors()],
@@ -65,5 +68,7 @@ export const app = resty({
     openapi: { info: { title: "Todos", version: "1.0.0" } },
     // AI agents can use the routes marked `mcp` as tools at POST /mcp.
     mcp: { name: "todos", version: "1.0.0", instructions: "A todo list. Creating needs a bearer token." },
-    onError: (error) => console.error(error),
-});
+    onError: (error: unknown) => console.error(error),
+} satisfies RestyOptions;
+
+export const app = resty(options);

@@ -189,6 +189,32 @@ resty({
   class TodoRepo { db = inject(Db); list() { return this.db.client.todo.findMany(); } }
   ```
 
+## Testing
+
+`@restyjs/v3/testing` builds the app in memory with fakes swapped in and hands you the typed client:
+
+```ts
+import { testApp } from "@restyjs/v3/testing";
+
+it("creates a todo and sends mail", async () => {
+    const mailer = new FakeMailer();
+    await using t = await testApp(
+        { controllers: { todos: TodoController } },
+        { overrides: [{ provide: Mailer, useValue: mailer }] },
+    );
+
+    const todo = await t.client.todos.create({ body: { title: "Ship v3" } }); // typed
+    expect(mailer.sent).toHaveLength(1);
+    expect(t.get(TodoRepo).count()).toBe(1);
+
+    await t.as({ authorization: "Bearer admin" }).todos.remove({ params: { id: todo.id } });
+    expect((await t.request("/todos/missing")).status).toBe(404);
+});
+```
+
+`testApp()` runs `onInit()` hooks first, `await using` (or `t.close()`) runs `onDestroy()`, and no port is
+opened, so tests run in parallel. For time, use your test runner's fake timers.
+
 ## API docs
 
 ```ts

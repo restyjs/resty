@@ -8,7 +8,8 @@
         "start": "tsx src/server.ts",
         "typecheck": "tsc --noEmit",
         "manifest": "tsx scripts/write-manifest.ts",
-        "client-demo": "tsx src/client-demo.ts"
+        "client-demo": "tsx src/client-demo.ts",
+        "test": "vitest run"
     },
     "dependencies": {
         "@hono/node-server": "^2.1.13",
@@ -19,6 +20,7 @@
     "devDependencies": {
         "@types/node": "^22.10.2",
         "tsx": "^4.7.0",
-        "typescript": "^5.7.2"
+        "typescript": "^5.7.2",
+        "vitest": "^3.2.6"
     }
 }
