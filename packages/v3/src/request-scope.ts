@@ -1,10 +1,13 @@
 import type { Context as HonoContext } from "hono";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
+import type { Container } from "./di";
 
 /** What resty keeps per request. The id is only created when something asks for it. */
 export interface RequestStore {
     c: HonoContext;
+    /** The app's container, so inject() works in middleware and guard callbacks during a request. */
+    container?: Container;
     /** Header carrying the request id, or undefined when request ids are off. */
     idHeader?: string;
     id?: string;

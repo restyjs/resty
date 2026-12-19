@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Controller, Get, RequestValue, Use, currentContext, inject, requestId, resty, type OnDestroy, type OnInit } from "./index";
+import { Controller, Get, RequestValue, Use, currentContext, inject, requestId, resty, type Ctx, type OnDestroy, type OnInit } from "./index";
 
 describe("lifecycle hooks", () => {
     function build(log: string[], failInit = false) {
@@ -157,5 +157,31 @@ describe("request scope", () => {
         const quiet = resty({ controllers: [MeController], requestId: false });
         const res = await quiet.request("/me", { headers: { "x-user": "z" } });
         expect(res.headers.get("x-request-id")).toBeNull();
+    });
+});
+
+describe("inject() during a request", () => {
+    it("works in guard callbacks and middleware defined outside any class", async () => {
+        const { bearer } = await import("./index");
+        class Sessions {
+            private readonly tokens = new Map([["t1", { name: "ada" }]]);
+            find(token: string) {
+                return this.tokens.get(token);
+            }
+        }
+        const auth = bearer({ verify: (token) => inject(Sessions).find(token) });
+
+        @Controller("/me")
+        @Use(auth)
+        class Me {
+            @Get()
+            show(ctx: Ctx) {
+                return auth.user(ctx);
+            }
+        }
+        const app = resty({ controllers: [Me] });
+        expect(await (await app.request("/me", { headers: { authorization: "Bearer t1" } })).json()).toEqual({ name: "ada" });
+        expect((await app.request("/me", { headers: { authorization: "Bearer nope" } })).status).toBe(401);
+        expect(() => inject(Sessions)).toThrow("outside of resty's container");
     });
 });

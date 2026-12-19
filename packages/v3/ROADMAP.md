@@ -38,7 +38,7 @@ Goal: nothing in v3 should be a prototype shortcut. Each item is its own PR.
 - [x] Error format: RFC 9457 problem details as an option, one shape across validation, guards, limits and streams ([#489](https://github.com/restyjs/resty/pull/489))
 - [x] Public API audit: [API.md](./API.md) with stable and experimental exports, a versioning policy, an export snapshot test, Node 22+
 - [x] Runtime smoke test on Node, Bun and Deno ([#491](https://github.com/restyjs/resty/pull/491))
-- [ ] A real-world example: database, auth, deploy
+- [x] A real-world example: [examples/v3-bookmarks](../../examples/v3-bookmarks) with Postgres (Drizzle, PGlite in tests), JWT login, per-user data, Docker and a CI deploy check. It led to `inject()` working inside guards and middleware during a request
 
 ## Next
 
