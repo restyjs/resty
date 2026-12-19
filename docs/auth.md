@@ -143,7 +143,7 @@ response and answers 429 with `Retry-After` when the limit is reached.
 | `window` | Window length in **seconds** |
 | `key(c)` | Who is limited. Defaults to the client IP |
 | `trustProxy` | `true` for one proxy in front of the app, or the number of proxies |
-| `store` | Where counts live. Defaults to an in-memory `MemoryStore` |
+| `store` | Where counts live. Defaults to an in-memory `MemoryRateLimitStore` |
 | `skip(c)` | Return `true` to skip a request, e.g. health checks |
 | `name` | Policy name in the headers |
 

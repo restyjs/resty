@@ -41,7 +41,7 @@ const app = resty(options);
 | `request(input, init?)` | Sends a request straight to the app, no server. Returns `Promise<Response>` |
 | `init()` | Runs every `onInit()` hook. Called for you before the first request; call it at startup to fail fast. Safe to call twice |
 | `close()` | Runs every `onDestroy()` hook in reverse order. Later requests get 503 |
-| `openapi(options)` | Builds the OpenAPI document |
+| `openapi(options?)` | The OpenAPI document, from the `openapi` options given to `resty()`; options passed here override them |
 | `manifest()` | The route manifest the [typed client](client.md) needs |
 | `container` | The DI `Container`. `app.container.resolve(Token)` |
 | `hono` | The underlying Hono app, for anything Resty doesn't wrap |

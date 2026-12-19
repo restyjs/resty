@@ -58,7 +58,7 @@ Returns a `JwtGuard<U>`: a `Guard<U>` plus `sign(claims, { expiresIn? }): Promis
 | `window` | `number` | required | Window length in **seconds** |
 | `key` | `(c) => string \| Promise<string>` | client IP | Who is limited |
 | `trustProxy` | `boolean \| number` | `false` | How many proxies' `X-Forwarded-For` entries to trust, read from the right |
-| `store` | `RateLimitStore` | `new MemoryStore()` | Where counts live |
+| `store` | `RateLimitStore` | `new MemoryRateLimitStore()` | Where counts live |
 | `skip` | `(c) => boolean` | none | Skip some requests |
 | `name` | `string` | `default` | Policy name in the `RateLimit` headers |
 
@@ -72,7 +72,7 @@ interface RateLimitStore {
 }
 ```
 
-`MemoryStore` is the in-process implementation.
+`MemoryRateLimitStore` is the in-process implementation.
 
 ## `clientIp(c, trustProxy?)`
 

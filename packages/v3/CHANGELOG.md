@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+API review before the 3.0.0 freeze:
+
+- **Breaking:** `MemoryStore` (the rate limiter's in-memory store) is renamed `MemoryRateLimitStore`, so it can't
+  be confused with the cache stores.
+- **Breaking for installs:** `hono` is now a peer dependency (`^5`), as API.md always said, so your app and resty
+  share one copy of Hono and its types. Add `hono` to your dependencies if it isn't there already (the starter and
+  the guides already include it).
+- `app.openapi()` takes its options from `resty({ openapi })` by default; options passed to it override them.
+- `jwt()`, `loadEnv()` and `@restyjs/core/password` are now stable APIs. `cache()` and `Cache` stay experimental for 3.0.
+
 ## 3.0.0-rc.2
 
 Every v2 plugin now has a v3 replacement inside `@restyjs/core`; see the plugin table in [MIGRATION.md](./MIGRATION.md#5-plugins).

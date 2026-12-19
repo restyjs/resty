@@ -19,7 +19,7 @@ const API = {
         "MemoryCache",
         "MCP_LEGACY_VERSIONS",
         "MCP_MODERN_VERSIONS",
-        "MemoryStore",
+        "MemoryRateLimitStore",
         "NotFound",
         "Options",
         "Patch",
