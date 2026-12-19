@@ -1,7 +1,7 @@
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-    entry: ["src/index.ts", "src/client.ts", "src/testing.ts"],
+    entry: ["src/index.ts", "src/client.ts", "src/testing.ts", "src/otel.ts"],
     format: ["esm"],
     dts: true,
     // Entries share one copy of the metadata keys and request storage.
