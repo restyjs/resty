@@ -5,7 +5,7 @@ the list of runtime exports, so nothing joins or leaves the API by accident.
 
 | Entry point | Reference |
 | --- | --- |
-| `@restyjs/core` | [resty() and the app](/api/app), [decorators and routes](/api/routes), [DI](/api/di), [errors](/api/errors), [guards and rate limits](/api/auth), [streaming and request scope](/api/streaming) |
+| `@restyjs/core` | [resty() and the app](/api/app), [decorators and routes](/api/routes), [DI](/api/di), [errors](/api/errors), [guards and rate limits](/api/auth), [caching](/api/cache), [streaming and request scope](/api/streaming) |
 | `@restyjs/core/client` | [Typed client](/api/client) |
 | `@restyjs/core/testing` | [Testing](/api/testing) |
 | `@restyjs/core/otel` | [Tracing](/api/otel) |
@@ -72,6 +72,7 @@ Dropping a Node version happens only in a major release, and only after it reach
 | `resty({ mcp })`, `McpOptions`, `McpToolOptions`, route option `mcp`, `MCP_MODERN_VERSIONS`, `MCP_LEGACY_VERSIONS` | MCP releases a new protocol version every few months |
 | `Ws`, `WsCtx`, `WsOptions`, `WsHandlers`, `WsSocket`, `resty({ websocket })`, client `ClientSocket` | Young API; may gain AsyncAPI docs and backpressure |
 | `otel` (`@restyjs/core/otel`), `OtelOptions` | Follows OpenTelemetry's HTTP semantic conventions |
+| `cache`, `Cache`, `MemoryCache`, `RedisCache`, `CacheStore`, `CacheOptions`, `ResponseCache`, `ResponseCacheOptions`, `RedisLike` | New in rc.2; options may change with feedback |
 | `documented`, `MiddlewareDocs`, `SecurityScheme` | May merge into a broader middleware metadata API |
 | `buildOpenAPI`, `ResolvedRoute`, `app.routes` | Exposes internals; `app.openapi()` is the stable way to get the document |
 

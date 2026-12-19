@@ -64,7 +64,8 @@ resty({
 
 ### Caching
 
-`etag()` gives conditional GETs (304 Not Modified). Set `Cache-Control` per route:
+To cache responses on the server, use [`cache()`](/guide/caching). For clients and CDNs, `etag()` gives
+conditional GETs (304 Not Modified), and you can set `Cache-Control` per route:
 
 ```ts
 import { etag } from "hono/etag";
@@ -77,8 +78,6 @@ catalog({ set }: Ctx) {
     return this.catalog.all();
 }
 ```
-
-For server-side caching, cache inside the service, where you know when the data changes.
 
 ### Compression
 
