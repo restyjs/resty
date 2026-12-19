@@ -41,9 +41,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter @restyjs/docs
 
-      # GitHub Pages serves the site under /resty/ until a custom domain (restyjs.com) is set in
-      # Settings > Pages, then at the root. configure-pages reports which, so the build needs no edits
-      # when the domain is switched on. Pull requests build with the root base to check links.
+      # GitHub Pages serves the site under /resty/ (restyjs.github.io/resty). configure-pages reports the
+      # base path, so the build follows it if a custom domain is ever added. Pull requests build with "/".
       - name: Configure Pages
         id: pages
         if: github.event_name != 'pull_request'

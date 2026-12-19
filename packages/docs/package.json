@@ -3,7 +3,7 @@
     "version": "3.0.0",
     "type": "module",
     "private": true,
-    "description": "The restyjs.com documentation site",
+    "description": "The Resty.js documentation site, published to GitHub Pages",
     "scripts": {
         "dev": "vitepress dev",
         "build": "vitepress build",

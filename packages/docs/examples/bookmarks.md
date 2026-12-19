@@ -42,7 +42,7 @@ curl -X POST localhost:3000/auth/register -H 'content-type: application/json' \
 TOKEN=$(curl -s -X POST localhost:3000/auth/login -H 'content-type: application/json' \
   -d '{"email":"ada@example.com","password":"correct horse battery"}' | jq -r .token)
 curl -X POST localhost:3000/bookmarks -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -d '{"url":"https://restyjs.com","title":"Resty","tags":["typescript"]}'
+  -d '{"url":"https://github.com/restyjs/resty","title":"Resty","tags":["typescript"]}'
 curl "localhost:3000/bookmarks?tag=typescript" -H "authorization: Bearer $TOKEN"
 ```
 

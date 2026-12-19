@@ -1,7 +1,7 @@
 import { defineConfig } from "vitepress";
 
-// GitHub Pages serves the site at the domain root once a custom domain is set, or under /resty/
-// before that. The deploy workflow passes the right base in DOCS_BASE.
+// GitHub Pages serves the site under /resty/ (restyjs.github.io/resty). The deploy workflow passes
+// the base path in DOCS_BASE, so a custom domain would only need a Pages setting.
 const base = process.env.DOCS_BASE || "/";
 
 export default defineConfig({
@@ -12,7 +12,7 @@ export default defineConfig({
     lang: "en-US",
     cleanUrls: true,
     lastUpdated: true,
-    sitemap: { hostname: "https://restyjs.com" },
+    sitemap: { hostname: "https://restyjs.github.io/resty/" },
     ignoreDeadLinks: "localhostLinks",
     head: [
         ["link", { rel: "icon", type: "image/svg+xml", href: `${base}logo.svg` }],
