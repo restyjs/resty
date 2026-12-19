@@ -22,6 +22,10 @@
     "./otel": {
       "types": "./dist/otel.d.ts",
       "default": "./dist/otel.js"
+    },
+    "./password": {
+      "types": "./dist/password.d.ts",
+      "default": "./dist/password.js"
     }
   },
   "license": "MIT",

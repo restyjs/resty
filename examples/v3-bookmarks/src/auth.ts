@@ -1,7 +1,6 @@
-import { HttpError, InjectionToken, bearer, inject } from "@restyjs/v3";
+import { HttpError, InjectionToken, inject, jwt } from "@restyjs/v3";
+import { hashPassword, verifyPassword } from "@restyjs/v3/password";
 import { eq } from "drizzle-orm";
-import { sign, verify } from "hono/jwt";
-import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from "node:crypto";
 import { Database } from "./db/database";
 import { users } from "./db/schema";
 
@@ -17,28 +16,16 @@ export interface User {
     email: string;
 }
 
-// scrypt parameters from OWASP's password storage cheat sheet (N=2^17, r=8, p=1).
-const SCRYPT = { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 } satisfies ScryptOptions;
-const KEY_LENGTH = 64;
-
-const derive = (password: string, salt: Buffer, options: ScryptOptions) =>
-    new Promise<Buffer>((resolve, reject) =>
-        scrypt(password.normalize("NFKC"), salt, KEY_LENGTH, options, (error, key) => (error ? reject(error) : resolve(key))),
-    );
-
-export async function hashPassword(password: string): Promise<string> {
-    const salt = randomBytes(16);
-    const key = await derive(password, salt, SCRYPT);
-    return `scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$${salt.toString("base64url")}$${key.toString("base64url")}`;
-}
-
-export async function verifyPassword(password: string, stored: string): Promise<boolean> {
-    const [kind, n, r, p, salt, hash] = stored.split("$");
-    if (kind !== "scrypt" || !salt || !hash) return false;
-    const expected = Buffer.from(hash, "base64url");
-    const key = await derive(password, Buffer.from(salt, "base64url"), { N: Number(n), r: Number(r), p: Number(p), maxmem: SCRYPT.maxmem });
-    return key.length === expected.length && timingSafeEqual(key, expected);
-}
+/**
+ * Routes behind this guard need `Authorization: Bearer <token from /auth/login>`. The secret comes from
+ * the container when a token is first signed or checked, so tests and deploys can each provide their own.
+ */
+export const auth = jwt<User>({
+    secret: () => inject(AuthOptions).jwtSecret,
+    issuer: "bookmarks",
+    realm: "bookmarks",
+    user: (claims) => (claims.sub ? { id: Number(claims.sub), email: String(claims.email) } : undefined),
+});
 
 // Spent on unknown emails too, so response time doesn't reveal which emails have accounts.
 let dummyHash: Promise<string> | undefined;
@@ -62,30 +49,7 @@ export class AuthService {
         const [user] = await this.database.db.select().from(users).where(eq(users.email, email.toLowerCase()));
         const ok = await verifyPassword(password, user?.passwordHash ?? (await (dummyHash ??= hashPassword("dummy"))));
         if (!user || !ok) throw new HttpError(401, "Wrong email or password");
-        return this.issue({ id: user.id, email: user.email });
-    }
-
-    async issue(user: User): Promise<{ token: string; expiresIn: number }> {
         const expiresIn = this.options.tokenTtl ?? 3600;
-        const now = Math.floor(Date.now() / 1000);
-        const token = await sign({ sub: String(user.id), email: user.email, iat: now, exp: now + expiresIn }, this.options.jwtSecret, "HS256");
-        return { token, expiresIn };
-    }
-
-    /** The user for a token, or undefined when it is invalid or expired. */
-    async verify(token: string): Promise<User | undefined> {
-        try {
-            const payload = await verify(token, this.options.jwtSecret, "HS256");
-            return { id: Number(payload.sub), email: String(payload.email) };
-        } catch {
-            return undefined;
-        }
+        return { token: await auth.sign({ sub: String(user.id), email: user.email }, { expiresIn }), expiresIn };
     }
 }
-
-/** Routes behind this guard need `Authorization: Bearer <token from /auth/login>`. */
-export const auth = bearer<User>({
-    verify: (token) => inject(AuthService).verify(token),
-    bearerFormat: "JWT",
-    realm: "bookmarks",
-});

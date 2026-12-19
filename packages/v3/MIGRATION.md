@@ -136,7 +136,22 @@ Other errors are logged through `onError` and answer a plain 500.
 
 ## 5. Plugins
 
-**`@restyjs/jwt`** becomes a guard. Keep your JWT library; `verify` only maps a token to a user:
+**`@restyjs/jwt`** becomes the `jwt()` guard. `JWTConfiguration({ secret, signOptions })` turns into
+`jwt({ secret, expiresIn, issuer, audience })`, `ValidateJWT` into `@Use(auth)`, `req.token` into
+`auth.user(ctx)`, and signing into `auth.sign(claims)`. `expiresIn` is in seconds, and the secret must be
+at least 32 bytes:
+
+```ts
+export const auth = jwt({ secret: process.env.JWT_SECRET!, user: (claims) => ({ id: claims.sub! }) });
+
+@Get("/profile")
+@Use(auth)
+profile(ctx: Ctx) {
+    return auth.user(ctx); // was req.token
+}
+```
+
+To keep another JWT library, use `bearer()`; `verify` only maps a token to a user:
 
 ```ts
 import { jwtVerify } from "jose";
@@ -154,6 +169,18 @@ profile(ctx: Ctx) {
 ```
 
 `hono/jwt` works too: wrap it with `documented()` so it appears in the OpenAPI document.
+
+**`@restyjs/argon2`**: use `hashPassword` and `verifyPassword` from `@restyjs/core/password` (scrypt, no native
+addon). Existing argon2 hashes keep working if you check them with the `argon2` package once and rehash:
+
+```ts
+const ok = stored.startsWith("$argon2") ? await argon2.verify(stored, password) : await verifyPassword(password, stored);
+if (ok && needsRehash(stored)) await users.setPasswordHash(id, await hashPassword(password));
+```
+
+**`@restyjs/config`**: `Configuration()` plus `env("KEY")` becomes one `loadEnv(schema, { file: ".env" })` call
+that returns typed, validated values. `envNumber` and `envBoolean` become schema coercions such as
+`z.coerce.number()` and `z.stringbool()`. dotenv is no longer needed.
 
 **`@restyjs/rate-limit`**: `rateLimit({ limit, window, key })` replaces `{ max, windowMs, keyGenerator }`.
 Note that `window` is in seconds. Write a `RateLimitStore` with one `hit(key, windowMs)` method to keep using Redis.

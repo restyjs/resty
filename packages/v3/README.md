@@ -214,6 +214,19 @@ class TodoController {
       security: { name: "jwt", scheme: { type: "http", scheme: "bearer", bearerFormat: "JWT" } },
   });
   ```
+- **JWT.** `jwt()` is a `bearer()` guard for JSON Web Tokens that can also sign them. It checks the signature,
+  expiry and, when set, `issuer` and `audience`. It takes a shared `secret` (at least 32 bytes), a key pair
+  (`alg: "ES256"`, `publicKey`, `privateKey`), or an identity provider's `jwksUrl` (Auth0, Clerk, Cognito, Entra
+  ID). A key can be a function, such as `() => inject(AuthConfig).secret`, so it is read from the container when
+  first used.
+
+  ```ts
+  export const auth = jwt<User>({ secret: env.JWT_SECRET, user: (claims) => users.find(claims.sub) });
+  const token = await auth.sign({ sub: user.id }); // at login; expires after an hour by default
+  ```
+- **Passwords.** `hashPassword()`, `verifyPassword()` and `needsRehash()` from `@restyjs/core/password` use scrypt
+  from `node:crypto` with OWASP's cost, so there is no native addon to build (Node, Bun, Deno). `needsRehash()` is
+  also true for hashes it didn't make, such as old argon2 or bcrypt ones, so you can migrate users as they log in.
 - **MCP.** Tool calls run as real requests and forward the caller's `authorization` header, so guards apply
   to agents exactly as they do to HTTP clients.
 
@@ -250,6 +263,13 @@ resty({
   ```
 
   `etag()` adds conditional GETs (304s) on top.
+- **Configuration.** `loadEnv(schema, { file: ".env" })` loads `.env` with the runtime's own
+  `process.loadEnvFile()` (real environment variables win), checks the variables against any Standard Schema,
+  and throws an `EnvError` that lists every problem at once, so a bad deploy stops at startup:
+
+  ```ts
+  export const env = loadEnv(z.object({ PORT: z.coerce.number().default(3000), DATABASE_URL: z.url() }), { file: ".env" });
+  ```
 - **Databases.** Wrap the client in a provider and let lifecycle hooks connect and disconnect it:
 
   ```ts

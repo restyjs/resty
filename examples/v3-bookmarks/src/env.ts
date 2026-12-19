@@ -1,3 +1,4 @@
+import { loadEnv as load } from "@restyjs/v3";
 import { z } from "zod";
 
 /** Configuration from the environment, checked once at startup so a bad deploy fails fast. */
@@ -19,10 +20,7 @@ const Env = z
 
 export type Env = z.infer<typeof Env>;
 
-export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
-    const result = Env.safeParse(source);
-    if (!result.success) {
-        throw new Error(`Invalid environment:\n${z.prettifyError(result.error)}`);
-    }
-    return result.data;
+/** Reads `process.env`, after loading `.env` if there is one; pass `source` to check other values. */
+export function loadEnv(source?: Record<string, string | undefined>): Env {
+    return load(Env, source ? { source } : { file: ".env" });
 }

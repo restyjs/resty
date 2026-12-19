@@ -10,6 +10,7 @@ const API = {
         "Container",
         "Controller",
         "Delete",
+        "EnvError",
         "Forbidden",
         "Get",
         "Head",
@@ -41,6 +42,8 @@ const API = {
         "errorBody",
         "errorResponse",
         "inject",
+        "jwt",
+        "loadEnv",
         "rateLimit",
         "requestId",
         "resty",
@@ -51,6 +54,7 @@ const API = {
     "./client": ["ClientError", "createClient"],
     "./testing": ["testApp"],
     "./otel": ["otel"],
+    "./password": ["hashPassword", "needsRehash", "verifyPassword"],
 };
 
 const load = {
@@ -58,6 +62,7 @@ const load = {
     "./client": () => import("./client"),
     "./testing": () => import("./testing"),
     "./otel": () => import("./otel"),
+    "./password": () => import("./password"),
 };
 
 describe("public API", () => {
