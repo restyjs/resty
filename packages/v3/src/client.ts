@@ -12,6 +12,7 @@ import type { Controllers, Manifest, RestyApp } from "./app";
 import type { RouteContext } from "./context";
 import type { RouteSchemas } from "./metadata";
 import type { StandardSchemaV1 } from "./standard-schema";
+import type { SseEvent } from "./streaming";
 
 /**
  * The schema's input type, with any `unknown` in it (e.g. from `z.coerce.number()`)
@@ -55,10 +56,12 @@ export type RouteInput<S> = Simplify<
     }
 >;
 
-/** The JSON a handler's return value becomes on the wire. */
+/** The JSON a handler's return value becomes on the wire. Streaming handlers become async iterables. */
 export type Jsonified<T> = T extends Response
     ? unknown
-    : T extends void | undefined
+    : T extends AsyncIterable<infer Item>
+      ? AsyncIterableIterator<Jsonified<Item extends SseEvent<infer D> ? D : Item>>
+      : T extends void | undefined
       ? undefined
       : T extends Date
         ? string
@@ -134,9 +137,51 @@ function buildUrl(baseUrl: string, path: string, input: RawInput): string {
     return url.toString();
 }
 
+/** Parses a server-sent event stream into each event's JSON data. An `error` event throws ClientError. */
+async function* readEvents(response: Response): AsyncIterableIterator<unknown> {
+    if (!response.body) return;
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    try {
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += value;
+            let boundary: number;
+            while ((boundary = buffer.search(/\r?\n\r?\n/)) !== -1) {
+                const block = buffer.slice(0, boundary);
+                buffer = buffer.slice(boundary).replace(/^\r?\n\r?\n/, "");
+                let event = "message";
+                const data: string[] = [];
+                for (const line of block.split(/\r?\n/)) {
+                    if (line.startsWith(":")) continue;
+                    const colon = line.indexOf(":");
+                    const field = colon === -1 ? line : line.slice(0, colon);
+                    const val = colon === -1 ? "" : line.slice(colon + 1).replace(/^ /, "");
+                    if (field === "event") event = val;
+                    else if (field === "data") data.push(val);
+                }
+                if (data.length === 0) continue;
+                const raw = data.join("\n");
+                let parsed: unknown;
+                try {
+                    parsed = JSON.parse(raw);
+                } catch {
+                    parsed = raw;
+                }
+                if (event === "error") throw new ClientError(500, parsed, response);
+                yield parsed;
+            }
+        }
+    } finally {
+        await reader.cancel().catch(() => undefined);
+    }
+}
+
 async function parse(response: Response): Promise<unknown> {
     if (response.status === 204 || response.status === 205) return undefined;
     const type = response.headers.get("content-type") ?? "";
+    if (response.ok && type.includes("text/event-stream")) return readEvents(response);
     if (type.includes("application/json")) return response.json();
     const text = await response.text();
     return text === "" ? undefined : text;

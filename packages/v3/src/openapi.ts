@@ -47,10 +47,20 @@ export function buildOpenAPI(routes: ResolvedRoute[], options: OpenAPIOptions): 
                 requestBody: { required: true, content: { "application/json": { schema: convert(o.body) } } },
             }),
             responses: {
-                [status]: {
-                    description: "Success",
-                    ...(o.response && { content: { "application/json": { schema: convert(o.response, "output") } } }),
-                },
+                [status]: route.streaming
+                    ? {
+                          description: "Server-sent events; each event's data is JSON",
+                          content: {
+                              "text/event-stream": {
+                                  ...(o.response && { itemSchema: convert(o.response, "output") }),
+                                  schema: { type: "string" },
+                              },
+                          },
+                      }
+                    : {
+                          description: "Success",
+                          ...(o.response && { content: { "application/json": { schema: convert(o.response, "output") } } }),
+                      },
                 ...((o.params || o.query || o.body || o.headers) && {
                     "400": { description: "Validation failed" },
                 }),

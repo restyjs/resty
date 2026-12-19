@@ -14,21 +14,20 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 - [x] OpenAPI 3.1 from route schemas (#472)
 - [x] Typed client from controllers, no codegen for types ([#473](https://github.com/restyjs/resty/pull/473))
 - [x] Zero-config JSON Schema (Standard JSON Schema) and an API reference page ([#474](https://github.com/restyjs/resty/pull/474))
-- [x] Lifecycle hooks, graceful shutdown, request-scoped values and request ids
+- [x] Lifecycle hooks, graceful shutdown, request-scoped values and request ids ([#475](https://github.com/restyjs/resty/pull/475))
+- [x] Server-sent events from `async *` handlers, with a typed streaming client
 
 ## Next
 
-1. **Streaming.** Server-sent events and streamed responses from handlers (`async *` generators), for
-   AI chat and realtime UIs.
-2. **MCP.** Expose chosen routes as [Model Context Protocol](https://modelcontextprotocol.io) tools over
+1. **MCP.** Expose chosen routes as [Model Context Protocol](https://modelcontextprotocol.io) tools over
    Streamable HTTP, reusing route schemas as tool input schemas, so AI agents can call the API with no
    second server.
-3. **Benchmarks.** Requests/sec and latency against v2 (Express), plain Hono, Fastify and NestJS, in CI.
-4. **Ecosystem ports.** Auth (JWT/bearer), rate limiting, caching, CORS and security headers as documented
+2. **Benchmarks.** Requests/sec and latency against v2 (Express), plain Hono, Fastify and NestJS, in CI.
+3. **Ecosystem ports.** Auth (JWT/bearer), rate limiting, caching, CORS and security headers as documented
    recipes on Hono middleware, plus Prisma/Drizzle examples.
-5. **Testing kit.** `testApp()` helpers: typed client against `app.fetch`, provider overrides, fake clock.
-6. **Migration guide from v2** and a `create-resty` starter.
-7. **Release.** Promote `@restyjs/v3` to `@restyjs/core@3` on npm under a `next` tag. This needs Satish's
+4. **Testing kit.** `testApp()` helpers: typed client against `app.fetch`, provider overrides, fake clock.
+5. **Migration guide from v2** and a `create-resty` starter.
+6. **Release.** Promote `@restyjs/v3` to `@restyjs/core@3` on npm under a `next` tag. This needs Satish's
    go-ahead, because publishing can't be undone.
 
 ## Ideas to evaluate

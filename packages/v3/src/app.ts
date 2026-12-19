@@ -7,6 +7,7 @@ import { HttpError, ValidationError, type RequestPart, type ValidationIssue } fr
 import { readMetadata, type HttpMethod, type RouteOptions } from "./metadata";
 import { buildOpenAPI, docsPage, type OpenAPIOptions } from "./openapi";
 import type { StandardSchemaV1 } from "./standard-schema";
+import { isAsyncGeneratorFunction, isAsyncIterable, sseResponse } from "./streaming";
 
 /**
  * Controllers as a list, or as a record whose keys name them. The record form
@@ -42,6 +43,8 @@ export interface ResolvedRoute {
     controller: Constructor;
     handler: string | symbol;
     options: RouteOptions;
+    /** True for `async *` handlers, which respond with server-sent events. */
+    streaming: boolean;
 }
 
 /** Where each handler lives: `manifest[controllerKey][methodName] = { method, path }`. JSON-safe. */
@@ -145,9 +148,20 @@ async function buildContext(c: HonoContext, options: RouteOptions): Promise<Rout
     } as RouteContext;
 }
 
-function toResponse(c: HonoContext, result: unknown, ctx: RouteContext, options: RouteOptions): Response {
+function toResponse(
+    c: HonoContext,
+    result: unknown,
+    ctx: RouteContext,
+    options: RouteOptions,
+    onError?: (error: unknown) => void,
+): Response {
     if (result instanceof Response) return result;
     const headers = ctx.set.headers;
+    if (typeof result !== "string" && isAsyncIterable(result)) {
+        const sse = sseResponse(result, { status: ctx.set.status ?? options.status, headers, onError });
+        // newResponse keeps headers set by middleware, such as X-Request-Id.
+        return c.newResponse(sse.body, sse);
+    }
     let response: Response;
     if (result === undefined) {
         response = c.body(null, (ctx.set.status ?? options.status ?? 204) as 204);
@@ -161,6 +175,7 @@ function toResponse(c: HonoContext, result: unknown, ctx: RouteContext, options:
 
 /** Creates a resty app from decorated controller classes. */
 export function resty<const C extends Controllers>(options: RestyOptions<C>): RestyApp<C> {
+    const appOptions = options;
     const hono = new Hono();
     const container = new Container(options.providers);
     const routes: ResolvedRoute[] = [];
@@ -190,12 +205,13 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
             const middleware = [...meta.classMiddleware, ...meta.methodMiddleware(route.handler)];
             const tags = route.options.tags ?? meta.controller.tags;
             const options = { ...route.options, tags };
-            routes.push({ method: route.method, path, key, controller, handler: route.handler, options });
+            const streaming = isAsyncGeneratorFunction(instance[route.handler]);
+            routes.push({ method: route.method, path, key, controller, handler: route.handler, options, streaming });
 
             const handler: MiddlewareHandler = async (c) => {
                 const ctx = await buildContext(c, options);
                 const result = await instance[route.handler](ctx);
-                return toResponse(c, result, ctx, options);
+                return toResponse(c, result, ctx, options, (error) => appOptions.onError?.(error, c));
             };
             // Hono's overloads cannot type a spread of middleware, so register the chain via a plain signature.
             const on = hono.on.bind(hono) as (method: string, path: string, ...handlers: MiddlewareHandler[]) => unknown;

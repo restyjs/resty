@@ -10,6 +10,12 @@ const api = createClient<typeof app>({
     headers: { authorization: `Bearer ${process.env.API_TOKEN ?? "dev-token"}` },
 });
 
+// Watch changes in the background: a typed async iterable over server-sent events.
+const feed = await api.todos.changes();
+void (async () => {
+    for await (const change of feed) console.log("change:", change.type, change.todo.title);
+})();
+
 const todo = await api.todos.create({ body: { title: "try the typed client" } });
 console.log("created", todo); // { id: number; title: string; done: boolean }
 
@@ -24,3 +30,6 @@ try {
     if (error instanceof ClientError) console.log("expected error:", error.status, error.body);
     else throw error;
 }
+
+await new Promise((r) => setTimeout(r, 100));
+await feed.return?.(undefined);
