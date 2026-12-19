@@ -4,9 +4,9 @@ import { satteri } from '@astrojs/markdown-satteri';
 
 import { codeTheme } from './src/lib/code-theme.mjs';
 
-// GitHub Pages serves the site at https://restyjs.github.io/resty. The deploy workflow passes the base path
-// it gets from actions/configure-pages as DOCS_BASE; locally it defaults to /resty too.
-const base = (process.env.DOCS_BASE ?? '/resty').replace(/\/$/, '') || '/';
+// The site is served at the root of https://restyjs.github.io (deployed by the restyjs/restyjs.github.io
+// repository). DOCS_BASE serves it under a path instead, e.g. DOCS_BASE=/preview.
+const base = (process.env.DOCS_BASE ?? '/').replace(/\/$/, '') || '/';
 
 export default defineConfig({
   site: 'https://restyjs.github.io',

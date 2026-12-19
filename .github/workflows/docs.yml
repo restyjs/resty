@@ -30,6 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       pages: ${{ steps.pages.outcome == 'success' }}
+    env:
+      SITE_DISPATCH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -50,36 +52,41 @@ jobs:
         working-directory: website
         run: pnpm install --frozen-lockfile
 
-      # GitHub Pages serves the site under /resty/ (restyjs.github.io/resty). configure-pages reports the
-      # base path, so the build follows it if a custom domain is ever added. Pull requests build with "/".
-      - name: Configure Pages
-        id: pages
-        if: github.event_name != 'pull_request'
-        # Fails until Pages is turned on (Settings > Pages > Source: GitHub Actions). Build anyway, skip deploy.
-        continue-on-error: true
-        uses: actions/configure-pages@v5
-
-      - name: Pages not enabled
-        if: github.event_name != 'pull_request' && steps.pages.outcome != 'success'
-        run: echo "::warning::GitHub Pages is off for this repository. Turn it on in Settings > Pages (Source - GitHub Actions) to deploy the docs."
-
       - name: Build
         working-directory: website
         run: pnpm build
-        env:
-          DOCS_BASE: ${{ steps.pages.outputs.base_path }}/
 
       - name: Check links and anchors
         working-directory: website
         run: pnpm anchors
-        env:
-          DOCS_BASE: ${{ steps.pages.outputs.base_path }}/
 
-      - name: Upload site
+      # The site itself is published from restyjs/restyjs.github.io, which builds website/ from this
+      # repository. This repository's own Pages site (restyjs.github.io/resty, the old address) only redirects.
+      - name: Redirects for the old address
+        if: github.event_name != 'pull_request'
+        working-directory: website
+        run: node scripts/redirects.mjs "$RUNNER_TEMP/redirects"
+
+      - name: Configure Pages
+        id: pages
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+
+      - name: Upload redirects
         if: steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: website/dist
+          path: ${{ runner.temp }}/redirects
+
+      # Tells restyjs/restyjs.github.io to rebuild now rather than at its next hourly check. Needs the
+      # SITE_DISPATCH_TOKEN secret: a fine-grained token with Contents read and write on that repository.
+      - name: Rebuild restyjs.github.io
+        if: github.event_name != 'pull_request' && env.SITE_DISPATCH_TOKEN != ''
+        run: |
+          curl -fsS -X POST https://api.github.com/repos/restyjs/restyjs.github.io/dispatches \
+            -H "Authorization: Bearer $SITE_DISPATCH_TOKEN" -H "Accept: application/vnd.github+json" \
+            -d '{"event_type":"resty-docs","client_payload":{"sha":"${{ github.sha }}"}}'
 
   deploy:
     if: needs.build.outputs.pages == 'true'

@@ -1,6 +1,5 @@
 // Every page, in Playwright's Chromium: no horizontal overflow at 320px and at 200% text, and no axe
 // violations (WCAG 2.1 AA). Usage: pnpm preview, then node scripts/check-pages.mjs [origin]
-// (sitemap URLs already include the /resty base).
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
@@ -41,7 +40,7 @@ for (const r of routes) {
   }
 }
 // The search dialog, open with results, on a docs page.
-await page.goto(base + '/resty/docs/controllers', { waitUntil: 'load' });
+await page.goto(base + '/docs/controllers', { waitUntil: 'load' });
 await page.keyboard.press('Control+k');
 await page.locator('dialog.search[open]').waitFor();
 await page.keyboard.type('guard');

@@ -64,7 +64,7 @@ npx resty dev
 
 ## Documentation
 
-The v3 docs live at [restyjs.github.io/resty](https://restyjs.github.io/resty/). The pages are plain Markdown in [`docs/`](./docs); the site is built from them by
+The v3 docs live at [restyjs.github.io](https://restyjs.github.io/). The pages are plain Markdown in [`docs/`](./docs); the site is built from them by
 [`website/`](./website) (`cd website && pnpm install && pnpm dev`).
 
 ## Examples
