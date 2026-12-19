@@ -36,7 +36,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "clean": "rm -rf .turbo node_modules dist"
+    "clean": "rm -rf .turbo node_modules dist",
+    "test:runtime": "tsx runtime/smoke.ts"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -45,6 +46,8 @@
     "hono": "^5.0.3"
   },
   "devDependencies": {
+    "@hono/bun": "^1.0.2",
+    "@hono/deno": "^1.0.5",
     "@hono/node-server": "^2.1.13",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/context-async-hooks": "^3.2.0",

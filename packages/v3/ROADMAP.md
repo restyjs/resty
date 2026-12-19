@@ -34,10 +34,10 @@ Goal: nothing in v3 should be a prototype shortcut. Each item is its own PR.
 
 - [x] Limits: 1 MiB default body cap per app and route, MCP body cap, SRI-pinned docs script ([#487](https://github.com/restyjs/resty/pull/487))
 - [x] Dependency alerts fixed or documented in SECURITY.md ([#488](https://github.com/restyjs/resty/pull/488))
-- [x] Security review of the v3 code: rate-limit IP spoofing, MCP DNS rebinding, WebSocket origin check, client dot segments
-- [x] Error format: RFC 9457 problem details as an option, one shape across validation, guards, limits and streams
+- [x] Security review of the v3 code ([#490](https://github.com/restyjs/resty/pull/490)): rate-limit IP spoofing, MCP DNS rebinding, WebSocket origin check, client dot segments
+- [x] Error format: RFC 9457 problem details as an option, one shape across validation, guards, limits and streams ([#489](https://github.com/restyjs/resty/pull/489))
 - [ ] Public API audit: what is exported, what is stable, a versioning policy
-- [ ] Runtime tests on Bun and Deno in CI
+- [x] Runtime tests in CI: one smoke test on Node 20, Node 24, Bun and Deno
 - [ ] A real-world example: database, auth, deploy
 
 ## Next
