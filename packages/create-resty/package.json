@@ -1,5 +1,5 @@
 {
-  "name": "create-resty",
+  "name": "@restyjs/create",
   "version": "0.0.0",
   "private": true,
   "description": "Scaffold a Resty.js v3 API: typed controllers, OpenAPI docs, a typed client and tests",

@@ -1,0 +1,49 @@
+name: Release v3
+
+# Publishes @restyjs/core 3.x and @restyjs/create from packages/v3 and packages/create-resty.
+# Trigger: push a tag like v3.0.0-rc.1 (pre-releases go to the `next` dist-tag), or run it by hand.
+# Needs the repository secret NPM_TOKEN: an npm automation or granular token that can publish @restyjs/*.
+on:
+  push:
+    tags: ["v3.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. 3.0.0-rc.1"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write # npm provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          registry-url: "https://registry.npmjs.org"
+
+      - run: pnpm install --frozen-lockfile --config.side-effects-cache=false
+
+      - name: Build and test v3
+        run: |
+          pnpm turbo run build --filter=@restyjs/v3
+          pnpm --filter @restyjs/v3 test
+          pnpm --filter @restyjs/create test
+
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ github.event.inputs.version || github.ref_name }}
+        run: node scripts/release-v3.mjs "${VERSION#v}" --publish

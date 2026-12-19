@@ -56,4 +56,4 @@ Thumbs.db
 
 # Lock files (keep pnpm-lock.yaml)
 yarn.lock
-package-lock.json
+package-lock.json.release/

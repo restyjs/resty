@@ -169,7 +169,7 @@ Valibot and ArkType all work. Zod 4 also generates the OpenAPI schemas with no e
 **`@restyjs/prisma` / `@restyjs/typeorm`**: wrap the client in a class with `onInit` and `onDestroy`
 (see the README's database recipe).
 
-**`@restyjs/testing`**: use `testApp()` from `@restyjs/v3/testing`.
+**`@restyjs/testing`**: use `testApp()` from `@restyjs/core/testing`.
 
 ## 6. Starting the server
 

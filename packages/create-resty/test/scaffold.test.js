@@ -20,7 +20,7 @@ test("scaffolds a project", () => {
         assert.ok(!existsSync(join(dir, "_gitignore")));
         const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
         assert.equal(pkg.name, "my-api");
-        assert.equal(pkg.dependencies["@restyjs/v3"], "next");
+        assert.equal(pkg.dependencies["@restyjs/core"], "next");
     } finally {
         rmSync(cwd, { recursive: true, force: true });
     }
@@ -31,7 +31,7 @@ test("uses --resty for the dependency and refuses non-empty directories", () => 
     try {
         run(["api", "--resty", "file:../resty/packages/v3"], cwd);
         const pkg = JSON.parse(readFileSync(join(cwd, "api", "package.json"), "utf8"));
-        assert.equal(pkg.dependencies["@restyjs/v3"], "file:../resty/packages/v3");
+        assert.equal(pkg.dependencies["@restyjs/core"], "file:../resty/packages/v3");
 
         mkdirSync(join(cwd, "taken"));
         writeFileSync(join(cwd, "taken", "x"), "");

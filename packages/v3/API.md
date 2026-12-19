@@ -1,6 +1,6 @@
 # Public API and versioning
 
-This is everything `@restyjs/v3` lets you import, and what each stability level promises.
+This is everything `@restyjs/core` (v3) lets you import, and what each stability level promises.
 `src/api.spec.ts` checks the list of runtime exports, so nothing joins or leaves the API by accident.
 
 ## Versioning policy
@@ -33,7 +33,7 @@ Dropping a Node version happens only in a major release, and only after it reach
 
 ## Stable
 
-### `@restyjs/v3`
+### `@restyjs/core`
 
 | Export | What it is |
 | --- | --- |
@@ -50,11 +50,11 @@ Dropping a Node version happens only in a major release, and only after it reach
 | `RequestValue`, `currentContext`, `requestId` | Request scope |
 | `toJSONSchema`, `JSONSchema`, `JSONSchemaConverter`, `OpenAPIOptions`, `StandardSchemaV1` | Schemas and docs options |
 
-### `@restyjs/v3/client`
+### `@restyjs/core/client`
 
 `createClient`, `ClientError`, `Client`, `ClientOptions`, `ControllerClient`, `RouteInput`, `Jsonified`.
 
-### `@restyjs/v3/testing`
+### `@restyjs/core/testing`
 
 `testApp`, `TestApp`, `TestAppOptions`.
 
@@ -64,7 +64,7 @@ Dropping a Node version happens only in a major release, and only after it reach
 | --- | --- |
 | `resty({ mcp })`, `McpOptions`, `McpToolOptions`, route option `mcp`, `MCP_MODERN_VERSIONS`, `MCP_LEGACY_VERSIONS` | MCP releases a new protocol version every few months |
 | `Ws`, `WsCtx`, `WsOptions`, `WsHandlers`, `WsSocket`, `resty({ websocket })`, client `ClientSocket` | Young API; may gain AsyncAPI docs and backpressure |
-| `otel` (`@restyjs/v3/otel`), `OtelOptions` | Follows OpenTelemetry's HTTP semantic conventions |
+| `otel` (`@restyjs/core/otel`), `OtelOptions` | Follows OpenTelemetry's HTTP semantic conventions |
 | `documented`, `MiddlewareDocs`, `SecurityScheme` | May merge into a broader middleware metadata API |
 | `buildOpenAPI`, `ResolvedRoute`, `app.routes` | Exposes internals; `app.openapi()` is the stable way to get the document |
 

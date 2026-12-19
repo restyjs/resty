@@ -44,5 +44,8 @@ These open Dependabot alerts don't reach code that runs in a v3 app. They were r
 - `glob` 10 and `minimatch` 9, through `typeorm`, which is a dev dependency of the v2 typeorm plugin.
 - `@faker-js/faker` 5, pinned by `postman-collection` (v2 postman plugin). The issue is in
   `helpers.fake`, which the plugin doesn't call.
+- `vitest` 3 in the `@restyjs/create` template: a path traversal in `@vitest/mocker` redirects, fixed in 4.1.11.
+  Vitest 4 crashes `npm install` on npm 10 (Node 22's default), and Vitest 5's compiler can't build standard
+  decorators yet, so new projects get Vitest 3 until one of those is fixed. It only affects running tests.
 - `zod` 3 in the v2 packages and the v2 crud example. They declare zod 3 as a peer dependency, and
   the fix exists only in zod 4. v3 requires zod 4.6.6 or later in its own examples and template.
