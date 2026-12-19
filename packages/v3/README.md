@@ -45,6 +45,34 @@ const app = resty({ controllers: [TodoController] });
 export default { fetch: app.fetch }; // Bun, Workers; or serve(app) from @hono/node-server
 ```
 
+## Lifecycle and request scope
+
+```ts
+class Database implements OnInit, OnDestroy {
+    async onInit() { await this.pool.connect(); }   // before the first request, dependencies first
+    async onDestroy() { await this.pool.end(); }     // on app.close(), in reverse order
+}
+
+process.on("SIGTERM", () => app.close());          // later requests get 503 while hooks run
+```
+
+Request-scoped values let middleware hand things to services without threading them through every call:
+
+```ts
+const CurrentUser = new RequestValue<User>("CurrentUser");
+
+const auth: MiddlewareHandler = async (c, next) => { CurrentUser.set(await verify(c)); await next(); };
+
+class AuditLog {
+    record(action: string) {
+        log({ action, user: CurrentUser.get().id, requestId: requestId() });
+    }
+}
+```
+
+Every request gets an id (a valid incoming `X-Request-Id`, or a new UUID) echoed in the response. This relies on
+`AsyncLocalStorage`, which Node, Bun, Deno and Cloudflare Workers (`nodejs_compat`) provide.
+
 ## API docs
 
 ```ts

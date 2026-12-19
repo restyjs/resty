@@ -16,6 +16,16 @@ export type Provider<T = unknown> =
     | { provide: Token<T>; useFactory: () => T }
     | { provide: Token<T>; useClass: Constructor<T> };
 
+/** Implement on any class the container creates to run setup before the first request. */
+export interface OnInit {
+    onInit(): void | Promise<void>;
+}
+
+/** Implement to clean up (close pools, flush buffers) when the app shuts down. */
+export interface OnDestroy {
+    onDestroy(): void | Promise<void>;
+}
+
 let active: Container | undefined;
 
 function name(token: Token): string {
@@ -31,9 +41,34 @@ export class Container {
     private readonly instances = new Map<Token, unknown>();
     private readonly providers = new Map<Token, Provider>();
     private readonly resolving = new Set<Token>();
+    /** Instances in creation order; dependencies come before the classes that use them. */
+    private readonly created: unknown[] = [];
 
     constructor(providers: Provider[] = []) {
         for (const p of providers) this.providers.set(p.provide, p);
+    }
+
+    /** Calls `onInit()` on every created instance, dependencies first, one at a time. */
+    async init(): Promise<void> {
+        for (const instance of this.created) {
+            const hook = (instance as Partial<OnInit> | null)?.onInit;
+            if (typeof hook === "function") await hook.call(instance);
+        }
+    }
+
+    /** Calls `onDestroy()` in reverse creation order. Runs every hook even if one fails, then throws the first error. */
+    async destroy(): Promise<void> {
+        let firstError: unknown;
+        for (const instance of [...this.created].reverse()) {
+            const hook = (instance as Partial<OnDestroy> | null)?.onDestroy;
+            if (typeof hook !== "function") continue;
+            try {
+                await hook.call(instance);
+            } catch (error) {
+                firstError ??= error;
+            }
+        }
+        if (firstError !== undefined) throw firstError;
     }
 
     resolve<T>(token: Token<T>): T {
@@ -65,6 +100,7 @@ export class Container {
         try {
             const instance = create();
             this.instances.set(token, instance);
+            this.created.push(instance);
             return instance;
         } finally {
             active = previous;

@@ -1,4 +1,6 @@
 import { Hono, type Context as HonoContext, type MiddlewareHandler } from "hono";
+import { contextStorage } from "hono/context-storage";
+import { requestId } from "hono/request-id";
 import type { RouteContext } from "./context";
 import { Container, type Constructor, type Provider } from "./di";
 import { HttpError, ValidationError, type RequestPart, type ValidationIssue } from "./errors";
@@ -23,6 +25,11 @@ export interface RestyOptions<C extends Controllers = Controllers> {
      * interactive API reference at `docs` (default `/docs`; `false` turns it off).
      */
     openapi?: OpenAPIOptions & { path?: string; docs?: string | false };
+    /**
+     * Gives every request an id (from a valid incoming `X-Request-Id`, else a new UUID),
+     * echoed in the response header and readable with `requestId()`. On by default.
+     */
+    requestId?: false | { headerName?: string };
     /** Called with every error that is not an HttpError, before the 500 response. */
     onError?: (error: unknown, c: HonoContext) => void;
 }
@@ -53,6 +60,13 @@ export interface RestyApp<C extends Controllers = Controllers> {
     /** The underlying Hono app, for anything resty does not wrap. */
     hono: Hono;
     openapi: (options: OpenAPIOptions) => Record<string, unknown>;
+    /**
+     * Runs every `onInit()` hook. Called for you before the first request, so
+     * calling it yourself is only needed to fail fast at startup. Safe to call twice.
+     */
+    init: () => Promise<void>;
+    /** Runs every `onDestroy()` hook; requests after this get 503. Wire it to SIGTERM for graceful shutdown. */
+    close: () => Promise<void>;
     /** The route manifest the typed client needs. Serve it, or write it to a file at build time. */
     manifest: () => Manifest;
 }
@@ -151,6 +165,13 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
     const container = new Container(options.providers);
     const routes: ResolvedRoute[] = [];
 
+    let closed = false;
+    hono.use(contextStorage());
+    if (options.requestId !== false) hono.use(requestId(options.requestId || {}));
+    hono.use(async (c, next) => {
+        if (closed) return c.json({ error: "Service Unavailable" }, 503);
+        await next();
+    });
     for (const mw of options.middleware ?? []) hono.use(mw);
 
     const entries: [string, Constructor][] = Array.isArray(options.controllers)
@@ -216,9 +237,25 @@ export function resty<const C extends Controllers>(options: RestyOptions<C>): Re
         return out;
     };
 
+    let initializing: Promise<void> | undefined;
+    const init = () => (initializing ??= container.init());
+    const close = async () => {
+        closed = true;
+        await initializing?.catch(() => undefined);
+        await container.destroy();
+    };
+
     return {
-        fetch: (request) => hono.fetch(request),
-        request: async (input, init) => hono.request(input, init),
+        fetch: async (request) => {
+            await init();
+            return hono.fetch(request);
+        },
+        request: async (input, reqInit) => {
+            await init();
+            return hono.request(input, reqInit);
+        },
+        init,
+        close,
         routes,
         container,
         hono,
