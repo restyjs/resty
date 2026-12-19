@@ -1,5 +1,5 @@
 import { AsyncResource } from "node:async_hooks";
-import { HttpError } from "./errors";
+import { HttpError, errorBody, type ErrorFormat } from "./errors";
 
 /** One server-sent event with a name, id or retry hint. Yield it from a streaming handler. */
 export class SseEvent<T = unknown> {
@@ -48,6 +48,8 @@ export interface SseOptions {
     keepAlive?: number;
     /** Called with errors that are not HttpErrors, before the error event is sent. */
     onError?: (error: unknown) => void;
+    /** The shape of the final `error` event's data. Default `"json"`. */
+    errorFormat?: ErrorFormat;
 }
 
 /**
@@ -91,7 +93,10 @@ export function sseResponse(source: AsyncIterable<unknown>, options: SseOptions 
             } catch (error) {
                 clearInterval(timer);
                 if (!(error instanceof HttpError)) options.onError?.(error);
-                const body = error instanceof HttpError ? error.toJSON() : { error: "Internal Server Error" };
+                const body =
+                    error instanceof HttpError
+                        ? errorBody(options.errorFormat, error.status, error.message, error.details)
+                        : errorBody(options.errorFormat, 500, "Internal Server Error");
                 controller.enqueue(encoder.encode(encodeEvent(sse(body, { event: "error" }))));
                 controller.close();
             }

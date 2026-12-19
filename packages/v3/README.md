@@ -206,6 +206,23 @@ resty({
   class TodoRepo { db = inject(Db); list() { return this.db.client.todo.findMany(); } }
   ```
 
+## Errors
+
+Throw `HttpError` (or `BadRequest`, `NotFound`, `Forbidden`, ...) from a handler or a service. Validation,
+guards, rate limits, body limits and unknown routes all answer in the same shape. Unknown errors answer 500
+with no message or stack, and go to your `onError` callback.
+
+By default an error body is `{ "error": "Not Found" }`, plus any details such as validation `issues`.
+Set `errorFormat: "problem"` to send [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details instead:
+
+```ts
+resty({ controllers, errorFormat: "problem" });
+// 400 application/problem+json
+// { "type": "about:blank", "title": "Bad Request", "status": 400, "detail": "Validation failed", "issues": [...] }
+```
+
+OpenAPI documents the error schemas for the format you chose, and the typed client reads either one.
+
 ## Testing
 
 `@restyjs/v3/testing` builds the app in memory with fakes swapped in and hands you the typed client:
@@ -270,7 +287,7 @@ resty({ controllers: { chat: ChatController }, websocket: upgradeWebSocket });
 
 ## Limits and security defaults
 
-Request bodies are capped at 1 MiB by default. A larger body gets `413 {"error":"Payload Too Large","limit":...}`,
+Request bodies are capped at 1 MiB by default. A larger body gets `413 {"error":"Content Too Large","limit":...}`,
 whether it declares a `Content-Length` or streams without one. Raise or lift the cap per app or per route:
 
 ```ts

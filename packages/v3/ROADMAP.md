@@ -32,9 +32,10 @@ Each item ships as its own small, mergeable PR with tests. Done items link to th
 
 Goal: nothing in v3 should be a prototype shortcut. Each item is its own PR.
 
-- [x] Limits: 1 MiB default body cap per app and route, MCP body cap, SRI-pinned docs script
-- [ ] Security review of the whole package, plus the repo's Dependabot alerts
-- [ ] Error format: RFC 9457 problem details as an option, consistent across validation, guards and limits
+- [x] Limits: 1 MiB default body cap per app and route, MCP body cap, SRI-pinned docs script ([#487](https://github.com/restyjs/resty/pull/487))
+- [x] Dependency alerts fixed or documented in SECURITY.md ([#488](https://github.com/restyjs/resty/pull/488))
+- [ ] Security review of the v3 code
+- [x] Error format: RFC 9457 problem details as an option, one shape across validation, guards, limits and streams
 - [ ] Public API audit: what is exported, what is stable, a versioning policy
 - [ ] Runtime tests on Bun and Deno in CI
 - [ ] A real-world example: database, auth, deploy

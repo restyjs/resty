@@ -39,7 +39,7 @@ describe("body limits", () => {
     it("answers 413 by Content-Length before reading", async () => {
         const res = await post(app, "/small", json("x".repeat(2000)), { "content-length": "2012" });
         expect(res.status).toBe(413);
-        expect(await res.json()).toEqual({ error: "Payload Too Large", limit: 1024 });
+        expect(await res.json()).toEqual({ error: "Content Too Large", limit: 1024 });
     });
 
     it("answers 413 for streamed bodies that grow past the limit", async () => {
