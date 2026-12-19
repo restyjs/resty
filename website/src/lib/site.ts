@@ -3,13 +3,13 @@ import { join } from 'node:path';
 
 /** Everything about the site that is not copy. The repository is the source of truth for both. */
 export const REPO = 'https://github.com/restyjs/resty';
-/** GitHub Pages serves the site under /resty on restyjs.github.io. */
+/** The site is served at the root of restyjs.github.io (see the restyjs/restyjs.github.io repository). */
 export const ORIGIN = 'https://restyjs.github.io';
 export const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 export const SITE_URL = ORIGIN + BASE;
 export const INSTALL = 'npm create @restyjs@next my-api';
 
-/** A site path with the base in front: url('/docs') is '/resty/docs'. Leaves full URLs and #fragments alone. */
+/** A site path with the base in front: url('/docs') is '/docs', or '/preview/docs' with DOCS_BASE=/preview. Leaves full URLs and #fragments alone. */
 export const url = (path: string) => (/^(https?:|mailto:|#)/.test(path) ? path : BASE + (path === '/' ? '/' : path));
 
 /** The repository root, one level above website/. */

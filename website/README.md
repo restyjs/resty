@@ -1,6 +1,6 @@
 # Resty.js website
 
-The site at <https://restyjs.github.io/resty/>: a landing page, the v3 documentation, the changelog, and the
+The site at <https://restyjs.github.io/>: a landing page, the v3 documentation, the changelog, and the
 same pages as Markdown for agents (`/docs/<page>.md`, `/llms.txt`).
 
 ## Where the content lives
@@ -28,19 +28,26 @@ Needs Node 22.23.4+ (Astro 7's minimum) and pnpm. The site is its own pnpm proje
 ```bash
 cd website
 pnpm install
-pnpm dev          # http://localhost:4321/resty
+pnpm dev          # http://localhost:4321
 pnpm build        # dist/, then the Pagefind search index
 pnpm preview
 pnpm anchors      # every internal link and #fragment in dist/ resolves
 pnpm pages        # with pnpm preview running: axe and overflow checks on every page
 ```
 
-The site is served under `/resty`. `DOCS_BASE` overrides the base path (`DOCS_BASE=/ pnpm build`).
+The site is served at the root. `DOCS_BASE` serves it under a path instead (`DOCS_BASE=/preview pnpm build`).
 
 ## Deploy
 
-`.github/workflows/docs.yml` builds the site on pull requests that touch it, `docs/` or the v3 Markdown, and
-deploys `website/dist` to GitHub Pages on every push to master.
+The site is published from the [restyjs/restyjs.github.io](https://github.com/restyjs/restyjs.github.io)
+repository, whose Deploy workflow checks out this repository's master branch, builds `website/` and publishes
+it to <https://restyjs.github.io/>. It runs hourly when the site's sources changed, and right away when this
+repository's Docs workflow sends it a `resty-docs` dispatch (that needs the `SITE_DISPATCH_TOKEN` secret here: a
+fine-grained token with Contents: read and write on restyjs/restyjs.github.io).
+
+Here, `.github/workflows/docs.yml` builds and checks the site on pull requests that touch it. On master it also
+publishes this repository's own Pages site (restyjs.github.io/resty, the old address) as redirects to the same
+pages on the new one (`scripts/redirects.mjs`).
 
 ## Design
 

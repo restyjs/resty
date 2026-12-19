@@ -11,8 +11,8 @@ for (const file of walk(dist).filter((f) => f.endsWith('.html'))) {
   pages.set(route.replace(/\/$/, '') || '/', readFileSync(file, 'utf8'));
 }
 const ids = new Map([...pages].map(([r, html]) => [r, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]));
-// Links carry the site's base (/resty); dist/ does not.
-const BASE = (process.env.DOCS_BASE ?? '/resty').replace(/\/$/, '');
+// Links carry the site's base (DOCS_BASE, if any); dist/ does not.
+const BASE = (process.env.DOCS_BASE ?? '/').replace(/\/$/, '');
 const unbase = (p) => (BASE && (p === BASE || p.startsWith(BASE + '/')) ? p.slice(BASE.length) || '/' : p);
 const problems = [];
 let checked = 0;
