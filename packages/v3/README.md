@@ -73,6 +73,26 @@ class AuditLog {
 Every request gets an id (a valid incoming `X-Request-Id`, or a new UUID) echoed in the response. This relies on
 `AsyncLocalStorage`, which Node, Bun, Deno and Cloudflare Workers (`nodejs_compat`) provide.
 
+## Streaming (server-sent events)
+
+Write a handler as an async generator and each `yield` becomes an event, which is handy for AI token streams,
+progress updates and live feeds:
+
+```ts
+@Get("/chat", chatRoute)
+async *chat({ query }: Ctx<typeof chatRoute>) {
+    for await (const token of llm.stream(query.prompt)) yield { token };
+    yield sse({ done: true }, { event: "end" });            // named events, ids, retry hints
+}
+```
+
+- Event data is always JSON. A thrown error ends the stream with an `error` event (`HttpError` messages are
+  passed through, anything else becomes `Internal Server Error` and goes to `onError`).
+- When the client disconnects, the generator is stopped, so `finally` blocks run.
+- Keep-alive comments go out every 15s. Request-scoped values and `requestId()` keep working after a `yield`.
+- The typed client returns an `AsyncIterableIterator` of the yielded type:
+  `for await (const { token } of await api.ai.chat({ query: { prompt } })) …`
+
 ## API docs
 
 ```ts

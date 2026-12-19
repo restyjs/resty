@@ -28,6 +28,12 @@ export class TodoController {
         return this.todos.list(query.done);
     }
 
+    /** Live feed of changes as server-sent events. Declared before "/:id" so it matches first. */
+    @Get("/changes", { summary: "Stream todo changes" })
+    async *changes() {
+        yield* this.todos.changes();
+    }
+
     @Get("/:id", routes.get)
     get({ params }: Ctx<typeof routes.get>) {
         return this.todos.get(params.id);

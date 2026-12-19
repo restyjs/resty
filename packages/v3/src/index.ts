@@ -20,3 +20,4 @@ export { buildOpenAPI, type OpenAPIOptions } from "./openapi";
 export { toJSONSchema, type JSONSchema, type JSONSchemaConverter } from "./json-schema";
 export type { StandardSchemaV1 } from "./standard-schema";
 export { RequestValue, currentContext, requestId } from "./request-scope";
+export { sse, SseEvent, sseResponse, type SseOptions } from "./streaming";

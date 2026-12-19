@@ -4,6 +4,10 @@
       "method": "GET",
       "path": "/todos"
     },
+    "changes": {
+      "method": "GET",
+      "path": "/todos/changes"
+    },
     "get": {
       "method": "GET",
       "path": "/todos/:id"
