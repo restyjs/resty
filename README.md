@@ -1,5 +1,9 @@
 # Resty.js
 
+> **Status:** v2 (`@restyjs/core`) is in **maintenance mode**: security and dependency updates only, no new
+> features. A v3 prototype built on standard decorators and a web-standard core lives in
+> [`packages/v3`](./packages/v3). Feedback welcome in the issues.
+
 > A modern, lightweight, and type-safe framework for building server-side applications with Node.js and TypeScript.
 
 Resty.js provides a robust set of decorators and tools to build scalable APIs quickly. It integrates seamlessly with Express.js while offering a superior developer experience with Dependency Injection, declarative routing, and built-in production best practices.
@@ -60,7 +64,7 @@ npx resty dev
 
 ## Documentation
 
-Visit our [Documentation Site](https://restyjs.com) (coming soon) or browse `packages/docs`.
+Browse `packages/docs`.
 
 ## Examples
 
