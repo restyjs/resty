@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 3.0.0-rc.3
 
-API review before the 3.0.0 freeze:
+The last release candidate before 3.0.0: an API review before the freeze, and Cloudflare Workers in CI.
 
 - **Breaking:** `MemoryStore` (the rate limiter's in-memory store) is renamed `MemoryRateLimitStore`, so it can't
   be confused with the cache stores.
