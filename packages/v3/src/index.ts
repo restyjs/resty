@@ -27,5 +27,16 @@ export type { StandardSchemaV1 } from "./standard-schema";
 export { RequestValue, currentContext, requestId } from "./request-scope";
 export { bearer, apiKey, type Guard, type BearerOptions, type ApiKeyOptions, type Verify, type HasContext } from "./auth";
 export { rateLimit, clientIp, MemoryStore, type RateLimitOptions, type RateLimitStore } from "./rate-limit";
+export {
+    cache,
+    Cache,
+    MemoryCache,
+    RedisCache,
+    type CacheStore,
+    type CacheOptions,
+    type ResponseCache,
+    type ResponseCacheOptions,
+    type RedisLike,
+} from "./cache";
 export { documented, type MiddlewareDocs, type SecurityScheme } from "./documented";
 export { sse, SseEvent, sseResponse, type SseOptions } from "./streaming";

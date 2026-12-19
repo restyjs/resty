@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 const API = {
     ".": [
         "BadRequest",
+        "Cache",
         "Conflict",
         "Container",
         "Controller",
@@ -14,6 +15,7 @@ const API = {
         "Head",
         "HttpError",
         "InjectionToken",
+        "MemoryCache",
         "MCP_LEGACY_VERSIONS",
         "MCP_MODERN_VERSIONS",
         "MemoryStore",
@@ -22,6 +24,7 @@ const API = {
         "Patch",
         "Post",
         "Put",
+        "RedisCache",
         "RequestValue",
         "SseEvent",
         "Unauthorized",
@@ -31,6 +34,7 @@ const API = {
         "apiKey",
         "bearer",
         "buildOpenAPI",
+        "cache",
         "clientIp",
         "currentContext",
         "documented",
