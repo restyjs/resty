@@ -470,3 +470,18 @@ describe("openapi", () => {
         expect((await app2.request("/openapi.json")).status).toBe(200);
     });
 });
+
+describe("app.fetch", () => {
+    it("passes the runtime's env and execution context to middleware", async () => {
+        @Controller()
+        class Env {
+            @Get("/env")
+            env(ctx: Ctx) {
+                return { region: (ctx.c.env as { REGION: string }).REGION };
+            }
+        }
+        const app = resty({ controllers: [Env] });
+        const res = await app.fetch(new Request("http://x/env"), { REGION: "eu" });
+        expect(await res.json()).toEqual({ region: "eu" });
+    });
+});

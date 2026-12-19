@@ -1,7 +1,8 @@
 import "./metadata";
 
 export { resty, type RestyApp, type RestyOptions, type ResolvedRoute } from "./app";
-export { Controller, Get, Post, Put, Patch, Delete, Head, Options, Use } from "./decorators";
+export { Controller, Get, Post, Put, Patch, Delete, Head, Options, Use, Ws } from "./decorators";
+export type { WsCtx, WsHandlers, WsOptions, WsSocket } from "./websocket";
 export type { RouteContext, Ctx } from "./context";
 export { Container, InjectionToken, inject, type OnInit, type OnDestroy, type Provider, type Token, type Constructor } from "./di";
 export {

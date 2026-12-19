@@ -14,6 +14,7 @@ import type { RouteSchemas } from "./metadata";
 import type { StandardSchemaV1 } from "./standard-schema";
 import type { SseEvent } from "./streaming";
 import { parseSse } from "./sse-parse";
+import type { WsHandlers } from "./websocket";
 
 /**
  * The schema's input type, with any `unknown` in it (e.g. from `z.coerce.number()`)
@@ -72,8 +73,27 @@ export type Jsonified<T> = T extends Response
             ? { [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: Jsonified<T[K]> }
             : T;
 
+/** A WebSocket from the client's side: send `Send`, iterate to receive `Receive`. */
+export interface ClientSocket<Send, Receive> extends AsyncIterable<Receive> {
+    /** Sends a message as JSON. Messages sent before the socket opens are queued. */
+    send(message: Send): void;
+    close(code?: number, reason?: string): void;
+    /** Resolves when the socket opens; rejects if it fails to. */
+    readonly opened: Promise<void>;
+    /** Resolves when the socket closes, with the close code and reason. */
+    readonly closed: Promise<{ code: number; reason: string }>;
+    readonly raw: WebSocket;
+}
+
+type SocketOf<R> =
+    R extends WsHandlers<infer _Receive, infer Send, infer ClientSend> ? ClientSocket<ClientSend, Jsonified<Send>> : never;
+
 type Call<M> = M extends (...args: never[]) => infer R
-    ? Record<never, never> extends RouteInput<SchemasOf<M>>
+    ? "__ws" extends keyof Awaited<R>
+        ? Record<never, never> extends RouteInput<SchemasOf<M>>
+            ? (input?: RouteInput<SchemasOf<M>>) => SocketOf<Awaited<R>>
+            : (input: RouteInput<SchemasOf<M>>) => SocketOf<Awaited<R>>
+        : Record<never, never> extends RouteInput<SchemasOf<M>>
         ? (input?: RouteInput<SchemasOf<M>>, init?: RequestInit) => Promise<Jsonified<Awaited<R>>>
         : (input: RouteInput<SchemasOf<M>>, init?: RequestInit) => Promise<Jsonified<Awaited<R>>>
     : never;
@@ -101,6 +121,11 @@ export interface ClientOptions {
     fetch?: (request: Request) => Promise<Response> | Response;
     /** Sent with every request, e.g. an Authorization header. A function is called per request. */
     headers?: HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
+    /**
+     * Opens WebSockets for `@Ws()` routes. Defaults to the global `WebSocket` (browsers, Node 22+, Bun, Deno).
+     * Browsers can't send headers on a WebSocket, so authenticate with a cookie or a query parameter.
+     */
+    webSocket?: (url: string) => WebSocket;
 }
 
 /** Thrown for any non-2xx response. `body` is the parsed JSON error, e.g. `{ error, issues }`. */
@@ -145,6 +170,66 @@ async function* readEvents(response: Response): AsyncIterableIterator<unknown> {
         if (event === "error") throw new ClientError(500, data, response);
         yield data;
     }
+}
+
+function openSocket(ws: WebSocket): ClientSocket<unknown, unknown> {
+    const queue: unknown[] = [];
+    const waiting: ((r: IteratorResult<unknown>) => void)[] = [];
+    let done = false;
+    let resolveClosed!: (info: { code: number; reason: string }) => void;
+    const closed = new Promise<{ code: number; reason: string }>((r) => (resolveClosed = r));
+    const opened = new Promise<void>((resolve, reject) => {
+        ws.addEventListener("open", () => resolve(), { once: true });
+        ws.addEventListener("error", () => reject(new Error("WebSocket failed to open")), { once: true });
+    });
+    opened.catch(() => undefined); // surfaced through `opened` and iteration, not as unhandled
+    const pending: string[] = [];
+    ws.addEventListener("open", () => {
+        for (const m of pending.splice(0)) ws.send(m);
+    });
+    ws.addEventListener("message", (evt: MessageEvent) => {
+        let data: unknown = evt.data;
+        if (typeof data === "string") {
+            try {
+                data = JSON.parse(data);
+            } catch {
+                // leave as text
+            }
+        }
+        const next = waiting.shift();
+        if (next) next({ value: data, done: false });
+        else queue.push(data);
+    });
+    ws.addEventListener("close", (evt: CloseEvent) => {
+        done = true;
+        resolveClosed({ code: evt.code, reason: evt.reason });
+        for (const next of waiting.splice(0)) next({ value: undefined, done: true });
+    });
+    return {
+        send(message) {
+            const text = JSON.stringify(message);
+            if (ws.readyState === 1) ws.send(text);
+            else pending.push(text);
+        },
+        close: (code, reason) => ws.close(code, reason),
+        opened,
+        closed,
+        raw: ws,
+        [Symbol.asyncIterator]() {
+            return {
+                next: () =>
+                    queue.length > 0
+                        ? Promise.resolve({ value: queue.shift(), done: false })
+                        : done
+                          ? Promise.resolve({ value: undefined, done: true })
+                          : new Promise<IteratorResult<unknown>>((r) => waiting.push(r)),
+                return: () => {
+                    ws.close();
+                    return Promise.resolve({ value: undefined, done: true });
+                },
+            };
+        },
+    };
 }
 
 async function parse(response: Response): Promise<unknown> {
@@ -207,6 +292,13 @@ export function createClient<A extends RestyApp>(options: ClientOptions): Client
                     new Proxy({} as Record<string, unknown>, {
                         get(__, name) {
                             if (typeof name !== "string" || name === "then") return undefined;
+                            const route = options.manifest[key]?.[name] as { path: string; ws?: boolean } | undefined;
+                            if (route?.ws) {
+                                return (input: RawInput = {}) => {
+                                    const url = buildUrl(options.baseUrl, route.path, input).replace(/^http/, "ws");
+                                    return openSocket(options.webSocket ? options.webSocket(url) : new WebSocket(url));
+                                };
+                            }
                             return (input?: RawInput, init?: RequestInit) => call(key, name, input, init);
                         },
                     }),

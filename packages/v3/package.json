@@ -45,15 +45,18 @@
     "hono": "^5.0.3"
   },
   "devDependencies": {
+    "@hono/node-server": "^2.1.13",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/context-async-hooks": "^3.2.0",
     "@opentelemetry/core": "^3.2.0",
     "@opentelemetry/sdk-trace": "^3.2.0",
     "@types/node": "^22.10.2",
+    "@types/ws": "^8",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",
     "valibot": "^1.0.0",
     "vitest": "^3.2.6",
+    "ws": "^8",
     "zod": "^4.1.0"
   },
   "keywords": [

@@ -232,6 +232,42 @@ it("creates a todo and sends mail", async () => {
 `testApp()` runs `onInit()` hooks first, `await using` (or `t.close()`) runs `onDestroy()`, and no port is
 opened, so tests run in parallel. For time, use your test runner's fake timers.
 
+## WebSockets
+
+```ts
+import { upgradeWebSocket } from "@hono/node-server"; // or hono/bun, hono/deno, hono/cloudflare-workers
+
+const room = { params: z.object({ room: z.string() }), message: ChatIn, send: ChatOut };
+
+@Controller("/chat")
+@Use(auth)
+class ChatController {
+    @Ws("/rooms/:room", room)
+    join(ctx: WsCtx<typeof room>) {
+        const user = auth.user(ctx);
+        return ctx.accept({
+            open: (socket) => this.rooms.join(ctx.params.room, socket),
+            message: (msg, socket) => this.rooms.broadcast(ctx.params.room, { from: user.name, text: msg.text }),
+            close: (_info, socket) => this.rooms.leave(ctx.params.room, socket),
+        });
+    }
+}
+
+resty({ controllers: { chat: ChatController }, websocket: upgradeWebSocket });
+// Node: serve({ fetch: app.fetch, websocket: { server: new WebSocketServer({ noServer: true }) } })
+```
+
+- **The upgrade is a normal request.** Middleware and guards run first, and `params`, `query` and `headers` are
+  validated before the connection opens. A plain GET gets 426.
+- **Typed messages both ways.** Incoming messages are JSON, validated against `message`; `socket.send()` is typed
+  by `send`. A message that fails validation closes the socket with 1007, and a handler that throws closes it with
+  1011 after `onError`.
+- **Request scope carries over.** Callbacks run inside the upgrade request's context, so `RequestValue`,
+  `auth.user()` and `requestId()` work in them.
+- **Typed client:** `const chat = api.chat.join({ params: { room: "general" } })` returns a socket whose `send()`
+  takes the message schema's input and which you `for await` to receive `send` messages. Browsers can't set
+  headers on a WebSocket, so authenticate with a cookie or query parameter.
+
 ## Tracing (OpenTelemetry)
 
 ```ts

@@ -25,6 +25,8 @@ export function buildOpenAPI(routes: ResolvedRoute[], options: OpenAPIOptions): 
     const paths: Record<string, Record<string, unknown>> = {};
     const securitySchemes: Record<string, SecurityScheme> = {};
     for (const route of routes) {
+        // OpenAPI 3.1 has no way to describe a WebSocket; AsyncAPI is the place for those.
+        if (route.websocket) continue;
         // Documented middleware (guards, rate limits) add security requirements and responses.
         const requirements: Record<string, string[]> = {};
         let anonymousAllowed = false;

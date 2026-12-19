@@ -55,6 +55,8 @@ export interface RouteDefinition {
     path: string;
     handler: string | symbol;
     options: RouteOptions;
+    /** A `@Ws()` route: the GET upgrades to a WebSocket. */
+    websocket?: boolean;
 }
 
 export interface ControllerDefinition {
