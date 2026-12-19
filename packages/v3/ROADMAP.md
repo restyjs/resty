@@ -40,11 +40,16 @@ Goal: nothing in v3 should be a prototype shortcut. Each item is its own PR.
 - [x] Runtime smoke test on Node, Bun and Deno ([#491](https://github.com/restyjs/resty/pull/491))
 - [x] A real-world example: [examples/v3-bookmarks](../../examples/v3-bookmarks) with Postgres (Drizzle, PGlite in tests), JWT login, per-user data, Docker and a CI deploy check. It led to `inject()` working inside guards and middleware during a request
 
-## Next
+## Road to 3.0.0
 
-1. **Release candidate.** `@restyjs/core@3.0.0-rc.1` and the `@restyjs/create` starter on the `next` tag
-   (approved 2026-12-19). `scripts/release-v3.mjs` stages the packages; pushing a `v3.*` tag publishes them.
-2. **Stable 3.0.0** on `latest` once the release candidate has had real use.
+- [x] Release candidates on the `next` tag: 3.0.0-rc.1 and rc.2 (v2 plugin ports: cache, JWT, passwords, `loadEnv`)
+- [x] Release by npm trusted publishing with provenance ([#495](https://github.com/restyjs/resty/pull/495))
+- [x] API review before the freeze: renames, `hono` as a peer, `app.openapi()` defaults ([#505](https://github.com/restyjs/resty/pull/505))
+- [x] Cloudflare Workers smoke test in workerd ([#506](https://github.com/restyjs/resty/pull/506))
+- [x] Security policy for 3.x ([#507](https://github.com/restyjs/resty/pull/507))
+- [ ] 3.0.0-rc.3, verified from npm
+- [ ] Docs lead with v3 (root README, package status lines)
+- [ ] 3.0.0 on `latest`; v2 stays installable as `@restyjs/core@2`, and the v2-only plugin packages are deprecated
 
 ## Ideas to evaluate
 

@@ -1,77 +1,72 @@
 # Resty.js
 
-> **Status:** v2 (`@restyjs/core`) is in **maintenance mode**: security and dependency updates only, no new
-> features. A v3 prototype built on standard decorators and a web-standard core lives in
-> [`packages/v3`](./packages/v3). Feedback welcome in the issues.
+Typed HTTP APIs in TypeScript with Nest-style controllers, built on web standards.
 
-> A modern, lightweight, and type-safe framework for building server-side applications with Node.js and TypeScript.
+> **Status:** v3 is a **release candidate**: `npm install @restyjs/core@next`. Version 2 stays on `latest`
+> (`@restyjs/core@2`) and is in maintenance mode until 3.0.0 ships. Docs: [restyjs.github.io](https://restyjs.github.io/).
 
-Resty.js provides a robust set of decorators and tools to build scalable APIs quickly. It integrates seamlessly with Express.js while offering a superior developer experience with Dependency Injection, declarative routing, and built-in production best practices.
+- **Standard TC39 decorators.** No `experimentalDecorators`, no `reflect-metadata`.
+- **Runs anywhere `fetch` does.** Built on [Hono](https://hono.dev): Node 22+, Bun, Deno and Cloudflare Workers,
+  each tested in CI.
+- **One schema, many uses.** [Standard Schema](https://standardschema.dev) validators (Zod, Valibot, ArkType) drive
+  validation, handler types, OpenAPI 3.1, an API reference page, a typed client and MCP tools for AI agents.
+- **Batteries for production.** `inject()` DI with test overrides, guards (bearer, API key, JWT), rate limiting,
+  caching, body limits, RFC 9457 errors, SSE, WebSockets, OpenTelemetry and graceful shutdown.
 
-## Features
+```ts
+import { Controller, Get, Post, inject, resty, type Ctx } from "@restyjs/core";
+import { z } from "zod";
 
-- **Type-Safe**: Built with TypeScript for TypeScript.
-- **Declarative Routing**: Use decorators like `@Controller`, `@Get`, `@Post` to define your API.
-- **Dependency Injection**: Built-in DI container powered by `typedi`.
-- **Developer Experience**:
-  - 🚀 **CLI**: `resty dev` for instant hot-reloading.
-  - 🛠 **VS Code Extension**: Snippets for faster coding.
-  - 📦 **Modular**: Core is lightweight; optional packages for CLI, specific integrations.
-- **Production Ready**:
-  - Security headers (Helmet)
-  - CORS support
-  - Compression
-  - Graceful Shutdown
-  - Context-aware Request ID
+const create = { body: z.object({ title: z.string().min(1) }), status: 201 };
+const byId = { params: z.object({ id: z.coerce.number() }) };
 
-## Installation
+@Controller("/todos")
+class TodoController {
+    private todos = inject(TodoService);
 
-```bash
-npm install @restyjs/core reflect-metadata
-npm install -D @restyjs/cli typescript
-```
+    @Get("/:id", byId)
+    get({ params }: Ctx<typeof byId>) {
+        return this.todos.get(params.id); // params.id is a number
+    }
 
-## Quick Start
-
-Create a `src/index.ts` file:
-
-```typescript
-import "reflect-metadata";
-import { resty, Controller, Get } from "@restyjs/core";
-
-@Controller("/hello")
-class HelloController {
-  @Get("/")
-  index() {
-    return { message: "Hello World" };
-  }
+    @Post("", create)
+    create({ body }: Ctx<typeof create>) {
+        return this.todos.create(body.title);
+    }
 }
 
-const app = resty({
-  controllers: [HelloController],
-});
-
-app.listen(3000, () => {
-  console.log("Server started on http://localhost:3000");
-});
+const app = resty({ controllers: [TodoController] });
+export default { fetch: app.fetch }; // Bun, Workers; or serve(app) from @hono/node-server on Node
 ```
 
-Run it with hot reload:
+## Get started
 
-```bash
-npx resty dev
+```sh
+npm create @restyjs@next my-api
 ```
 
-## Documentation
+The starter is a small notes API with auth, OpenAPI docs at `/docs`, MCP tools and tests through the typed client.
+To add Resty to an existing project: `npm install @restyjs/core@next hono zod`.
 
-The v3 docs live at [restyjs.github.io](https://restyjs.github.io/). The pages are plain Markdown in [`docs/`](./docs); the site is built from them by
-[`website/`](./website) (`cd website && pnpm install && pnpm dev`).
+## Learn more
 
-## Examples
+- [Documentation](https://restyjs.github.io/): guides and API reference (Markdown source in [`docs/`](./docs)).
+- [`packages/v3`](./packages/v3): the package README, [API stability policy](./packages/v3/API.md),
+  [changelog](./packages/v3/CHANGELOG.md) and [roadmap](./packages/v3/ROADMAP.md).
+- [Migrating from v2](./packages/v3/MIGRATION.md), including running v3 inside an existing Express app.
+- Examples: [v3-bookmarks](./examples/v3-bookmarks) (Postgres, JWT login, Docker) and
+  [v3-todos](./examples/v3-todos) (the smallest app).
 
-Check out the [examples](./examples) directory:
-- [Basic](./examples/basic): Minimal setup.
-- [CRUD](./examples/crud): Full CRUD with Service layer and Dependency Injection.
+## Version 2
+
+`@restyjs/core@2` (Express, legacy decorators and `typedi`) gets security fixes only. Its sources are in
+[`packages/`](./packages) and its examples in [`examples/basic`](./examples/basic) and
+[`examples/crud`](./examples/crud). New projects should start on v3.
+
+## Contributing
+
+`pnpm install`, then `pnpm test`. The docs site lives in [`website/`](./website)
+(`cd website && pnpm install && pnpm dev`). Report security issues as described in [SECURITY.md](./SECURITY.md).
 
 ## License
 
