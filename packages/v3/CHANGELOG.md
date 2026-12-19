@@ -8,6 +8,7 @@
 - `@restyjs/core/password`: scrypt `hashPassword`, `verifyPassword` and `needsRehash` (replaces `@restyjs/argon2`).
 - `loadEnv(schema)` checks environment variables and `.env` with any Standard Schema (replaces `@restyjs/config`).
 - The bookmarks example uses all three.
+- MIGRATION.md maps every v2 plugin to its v3 replacement, with Prisma, TypeORM and Drizzle recipes.
 
 ## 3.0.0-rc.1
 
